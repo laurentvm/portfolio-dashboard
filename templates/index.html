@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Visualizer</title>
+
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <!-- DataTables Bootstrap 5 -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" />
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <style>
+    :root {
+      --gain-color: #198754;
+      --loss-color: #dc3545;
+      --neutral-color: #6c757d;
+    }
+    body { background: #0f1117; color: #e0e0e0; font-family: 'Segoe UI', sans-serif; }
+
+    /* ---- Navbar ---- */
+    .navbar { background: #161b22 !important; border-bottom: 1px solid #30363d; }
+    .navbar-brand { font-weight: 700; font-size: 1.25rem; letter-spacing: .04em; }
+    .navbar-nav .nav-link { color: #8b949e !important; }
+    .navbar-nav .nav-link:hover { color: #58a6ff !important; }
+    .navbar-nav .nav-link.active { color: #58a6ff !important; font-weight: 600; }
+    #last-updated { font-size: .75rem; color: #8b949e; }
+
+    /* ---- Summary cards ---- */
+    .summary-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 1.2rem 1.5rem;
+    }
+    .summary-card .label { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: #8b949e; }
+    .summary-card .value { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+
+    /* ---- Charts panel ---- */
+    .chart-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .chart-card h6 { color: #8b949e; font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; margin-bottom: .75rem; }
+
+    /* ---- Table ---- */
+    #portfolio-table-wrapper { background: #161b22; border: 1px solid #30363d; border-radius: 12px; overflow: hidden; }
+    table.dataTable { background: transparent !important; }
+    table.dataTable thead th {
+      background: #21262d !important;
+      color: #c9d1d9 !important;
+      border-bottom: 1px solid #30363d !important;
+      font-size: .8rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      white-space: nowrap;
+    }
+    table.dataTable tbody tr { background: transparent !important; }
+    table.dataTable tbody tr:hover { background: #21262d !important; }
+    table.dataTable tbody td { border-top: 1px solid #21262d !important; font-size: .875rem; vertical-align: middle; white-space: nowrap; }
+    .dataTables_wrapper .dataTables_filter input,
+    .dataTables_wrapper .dataTables_length select {
+      background: #0d1117; border: 1px solid #30363d; color: #e0e0e0; border-radius: 6px;
+    }
+    .dataTables_wrapper .dataTables_info,
+    .dataTables_wrapper .dataTables_paginate { color: #8b949e !important; }
+    .dataTables_wrapper .paginate_button { color: #8b949e !important; }
+    .dataTables_wrapper .paginate_button.current { background: #388bfd !important; border-radius: 6px !important; color: #fff !important; border: none !important; }
+
+    /* ---- Gain / Loss badges ---- */
+    .gain  { color: #3fb950; font-weight: 600; }
+    .loss  { color: #f85149; font-weight: 600; }
+    .neutral { color: #8b949e; }
+
+    .badge-market { font-size: .65rem; padding: .2em .55em; border-radius: 999px; }
+    .badge-regular  { background: #1f6feb33; color: #388bfd; }
+    .badge-pre      { background: #9a6700aa; color: #e3b341; }
+    .badge-post     { background: #6e40c9aa; color: #d2a8ff; }
+    .badge-closed   { background: #30363d; color: #8b949e; }
+
+    /* ---- Controls ---- */
+    .controls-bar { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: .75rem 1.25rem; }
+    #spinner { display: none; width: 1.1rem; height: 1.1rem; }
+    #last-updated { font-size: .75rem; color: #8b949e; }
+    #progress-bar-container { height: 3px; border-radius: 999px; background: #21262d; overflow: hidden; }
+    #progress-bar { height: 100%; background: #388bfd; width: 100%; transition: width 1s linear; }
+
+    /* ---- Tooltip ---- */
+    [data-bs-toggle="tooltip"] { cursor: help; }
+
+    /* ---- Responsive charts ---- */
+    .chart-container { position: relative; }
+
+    /* ---- Performance panel ---- */
+    .section-divider { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em;
+      color: #58a6ff; border-bottom: 1px solid #30363d; padding-bottom: .4rem; margin-bottom: .25rem; }
+    .summary-card .sub { font-size: .7rem; color: #8b949e; margin-top: .25rem; }
+    .irr-card .value { font-size: 2rem; }
+
+    /* ---- Mobile (phones up to 576px) ---- */
+    @media (max-width: 576px) {
+      .container-fluid { padding-left: .75rem !important; padding-right: .75rem !important; }
+      .navbar .container-fluid { padding-left: 1rem !important; padding-right: 1rem !important; }
+      .navbar-brand { font-size: 1.05rem; }
+
+      /* Controls bar */
+      .controls-bar { padding: .5rem .75rem; gap: .4rem !important; }
+      .controls-bar .btn-sm { font-size: .72rem; padding: .25rem .5rem; }
+      .controls-bar .form-select-sm { font-size: .72rem; }
+      .controls-bar label { font-size: .7rem !important; }
+
+      /* Summary cards */
+      .summary-card { padding: .7rem .8rem; border-radius: 10px; }
+      .summary-card .label { font-size: .65rem; }
+      .summary-card .value { font-size: 1.15rem; }
+      .summary-card .sub { font-size: .6rem; }
+      .irr-card .value { font-size: 1.4rem; }
+      #s-today-gain-pct, #s-today-eu-gain-pct, #s-today-us-gain-pct { font-size: .85rem !important; }
+
+      /* Section dividers */
+      .section-divider { font-size: .7rem; }
+      .section-divider span { font-size: .6rem !important; display: block; margin-left: 0 !important; margin-top: .25rem; }
+
+      /* Tables */
+      table.dataTable thead th { font-size: .68rem; padding: .4rem .5rem !important; }
+      table.dataTable tbody td { font-size: .75rem; padding: .35rem .5rem !important; }
+      #div-table { font-size: .72rem !important; }
+
+      /* Charts */
+      .chart-card { padding: .75rem; }
+      .chart-card h6 { font-size: .7rem; }
+
+      /* Row gaps */
+      .row.g-3 { --bs-gutter-x: .5rem; --bs-gutter-y: .5rem; }
+
+      /* EUR toggle + form controls */
+      .form-check-label { font-size: .7rem !important; }
+      .form-check-input { width: .85rem; height: .85rem; }
+
+      /* Badge */
+      .badge-market { font-size: .55rem; }
+
+      /* Dividend summary values */
+      #div-total-gross, #div-total-net { font-size: 1.1rem !important; }
+
+      /* Loading indicators */
+      #perf-loading, #history-loading, #div-growth-loading, #div-table-loading { font-size: .75rem !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark navbar-expand-lg">
+  <div class="container-fluid px-4">
+    <span class="navbar-brand"><i class="bi bi-bar-chart-line-fill me-2 text-primary"></i>Portfolio Visualizer</span>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto me-3">
+        <li class="nav-item">
+          <a class="nav-link active" href="/"><i class="bi bi-house-fill me-1"></i>Dashboard</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/logs"><i class="bi bi-journal-text me-1"></i>Logs</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/logout"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
+        </li>
+      </ul>
+      <span id="last-updated">—</span>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid px-4 py-4">
+
+  <!-- ── Controls bar ── -->
+  <div class="controls-bar d-flex flex-wrap align-items-center gap-3 mb-4">
+    <button id="btn-refresh" class="btn btn-primary btn-sm">
+      <span id="spinner" class="spinner-border spinner-border-sm me-1" role="status"></span>
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh now
+    </button>
+    <button id="btn-pause" class="btn btn-outline-secondary btn-sm" title="Pause auto-refresh">
+      <i class="bi bi-pause-fill me-1"></i>Pause
+    </button>
+    <div class="d-flex align-items-center gap-2">
+      <label class="form-label mb-0 text-secondary" for="auto-refresh-select" style="font-size:.8rem;white-space:nowrap;">Auto-refresh every</label>
+      <select id="auto-refresh-select" class="form-select form-select-sm" style="width:auto; background:#0d1117; color:#e0e0e0; border:1px solid #30363d;">
+        <option value="0">Off</option>
+        <option value="15">15 s</option>
+        <option value="30">30 s</option>
+        <option value="60">1 min</option>
+        <option value="300">5 min</option>
+        <option value="600" selected>10 min</option>
+      </select>
+    </div>
+    <div id="progress-bar-container" class="flex-grow-1">
+      <div id="progress-bar"></div>
+    </div>
+    <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+      <input class="form-check-input" type="checkbox" id="eur-toggle" checked />
+      <label class="form-check-label text-secondary" for="eur-toggle" style="font-size:.8rem;">Show EUR equiv.</label>
+    </div>
+  </div>
+
+    <!-- ── Summary cards ── -->
+    <div class="row g-3 mb-4" id="summary-section">
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Today's Return</div>
+          <div class="value" id="s-today-gain">—</div>
+          <div class="value" id="s-today-gain-pct" style="font-size:1rem; margin-top:.2rem;">—</div>
+          <div class="sub" id="s-today-gain-sub"></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Today — Europe</div>
+          <div class="value" id="s-today-eu-gain">—</div>
+          <div class="value" id="s-today-eu-gain-pct" style="font-size:1rem; margin-top:.2rem;">—</div>
+          <div class="sub" id="s-today-eu-sub">EUR/GBP positions</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Today — US</div>
+          <div class="value" id="s-today-us-gain">—</div>
+          <div class="value" id="s-today-us-gain-pct" style="font-size:1rem; margin-top:.2rem;">—</div>
+          <div class="sub" id="s-today-us-sub">USD positions</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Total Value</div>
+          <div class="value" id="s-total-value">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Total P&amp;L</div>
+          <div class="value" id="s-total-gain">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Return</div>
+          <div class="value" id="s-gain-pct">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Positions</div>
+          <div class="value neutral" id="s-positions">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Dividends Net (after tax)</div>
+          <div class="value gain" id="s-total-div">—</div>
+          <div class="sub" id="s-total-div-gross"></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Total Return + Div (net)</div>
+          <div class="value" id="s-total-return-div">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Stock Performance Gain</div>
+          <div class="value" id="s-stock-gain">—</div>
+          <div class="sub">price appreciation in native ccy</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">FX Impact Gain</div>
+          <div class="value" id="s-fx-gain">—</div>
+          <div class="sub">currency movement effect</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Realized Gain</div>
+          <div class="value" id="s-realized-gain">—</div>
+          <div class="sub">from closed/sold positions</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Total Effective Gain</div>
+          <div class="value" id="s-effective-gain">—</div>
+          <div class="sub">unrealized + realized + dividends</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Largest Position</div>
+          <div class="value neutral" id="s-largest-position">—</div>
+          <div class="sub" id="s-concentration-risk"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Performance Panel ── -->
+    <div class="section-divider mb-3 mt-2">
+      <i class="bi bi-graph-up-arrow me-1"></i>Performance Analysis
+      <span style="font-size:.7rem; color:#8b949e; text-transform:none; letter-spacing:0; margin-left:.75rem;">
+        IRR (money-weighted) accounts for the timing of every investment — adding capital doesn’t inflate the rate
+      </span>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100 irr-card">
+          <div class="label">Return This Year</div>
+          <div class="value" id="p-ytd">—</div>
+          <div class="sub" id="p-ytd-sub">vs Dec 31 prev year</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100 irr-card">
+          <div class="label">CAGR</div>
+          <div class="value" id="p-cagr">—</div>
+          <div class="sub" id="p-cagr-sub">cost basis → current, p.a.</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100 irr-card">
+          <div class="label">IRR &mdash; Price Only</div>
+          <div class="value" id="p-irr">—</div>
+          <div class="sub">excl. dividends</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100 irr-card">
+          <div class="label">IRR &mdash; with Dividends</div>
+          <div class="value" id="p-irr-div">—</div>
+          <div class="sub" id="p-irr-div-sub">loading div data…</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Total Invested</div>
+          <div class="value neutral" id="p-invested">—</div>
+          <div class="sub">sum of all purchases (EUR equiv)</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <div class="summary-card h-100">
+          <div class="label">Investing For</div>
+          <div class="value neutral" id="p-years">—</div>
+          <div class="sub">since first purchase</div>
+        </div>
+      </div>
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-12">
+        <div class="chart-card">
+          <h6><i class="bi bi-graph-up-arrow me-1"></i>
+            Actual portfolio vs benchmark compounding &mdash;
+            <span style="color:#8b949e">each euro grown from its investment date</span>
+          </h6>
+          <div id="perf-loading" class="text-center py-4" style="color:#8b949e; font-size:.85rem;">
+            <span class="spinner-border spinner-border-sm me-2"></span>Computing performance data…
+          </div>
+          <div class="chart-container" id="perf-chart-wrap" style="height:360px; display:none;">
+            <canvas id="chart-benchmark"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Charts row ── -->
+    <div class="row g-3 mb-4">
+      <!-- Allocation Pie -->
+      <div class="col-12 col-lg-6">
+        <div class="chart-card h-100">
+          <h6><i class="bi bi-pie-chart me-1"></i>Allocation by Position (EUR)</h6>
+          <div class="chart-container" style="height:320px;">
+            <canvas id="chart-allocation"></canvas>
+          </div>
+        </div>
+      </div>
+      <!-- P&L Bar -->
+      <div class="col-12 col-lg-6">
+        <div class="chart-card h-100">
+          <h6><i class="bi bi-bar-chart me-1"></i>P&amp;L per Position (EUR)</h6>
+          <div class="chart-container" style="height:320px;">
+            <canvas id="chart-pnl"></canvas>
+          </div>
+        </div>
+      </div>
+      <!-- Gain % Horizontal Bar -->
+      <div class="col-12">
+        <div class="chart-card">
+          <h6><i class="bi bi-percent me-1"></i>Total Return % per Position</h6>
+          <div class="chart-container" style="height:300px;">
+            <canvas id="chart-return-pct"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Annual History Chart ── -->
+    <div class="row g-3 mb-4">
+      <div class="col-12">
+        <div class="chart-card">
+          <h6><i class="bi bi-calendar3 me-1"></i>Portfolio Year-End (EUR equiv, current FX) &mdash; <span style="color:#e3b341">YoY</span> vs prev year, <span style="color:#3fb950">Cumulative</span> vs cost basis, <span style="color:#d2a8ff">CAGR</span> from first purchase, <span style="color:#f0883e">Invested Capital</span></h6>
+          <div id="history-loading" class="text-center py-4" style="color:#8b949e; font-size:.85rem;">
+            <span class="spinner-border spinner-border-sm me-2"></span>Loading historical data…
+          </div>
+          <div class="chart-container" id="history-chart-wrap" style="height:340px; display:none;">
+            <canvas id="chart-annual"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <!-- ── Daily Portfolio Return Chart ── -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="chart-card">
+        <h6><i class="bi bi-graph-up me-1"></i>Daily Portfolio Return %</h6>
+        <div id="daily-returns-loading" class="text-center py-4" style="color:#8b949e; font-size:.85rem;">
+          <span class="spinner-border spinner-border-sm me-2"></span>Loading daily returns&hellip;
+        </div>
+        <div class="chart-container" id="daily-returns-chart-wrap" style="height:340px; display:none;">
+          <canvas id="chart-daily-returns"></canvas>
+        </div>
+        <div id="daily-returns-empty" class="text-center py-4" style="color:#8b949e; font-size:.85rem; display:none;">
+          No daily snapshots available yet. Run <code>python daily_snapshot.py</code> to start collecting data.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Daily Portfolio Gain EUR Chart ── -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="chart-card">
+        <h6><i class="bi bi-currency-euro me-1"></i>Daily Portfolio Gain (EUR)</h6>
+        <div id="daily-gain-loading" class="text-center py-4" style="color:#8b949e; font-size:.85rem;">
+          <span class="spinner-border spinner-border-sm me-2"></span>Loading daily gain&hellip;
+        </div>
+        <div class="chart-container" id="daily-gain-chart-wrap" style="height:340px; display:none;">
+          <canvas id="chart-daily-gain"></canvas>
+        </div>
+        <div id="daily-gain-empty" class="text-center py-4" style="color:#8b949e; font-size:.85rem; display:none;">
+          No daily gain data available yet.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Main Table ── -->
+  <div id="portfolio-table-wrapper" class="p-3 mb-4">
+    <h5 class="mb-3" style="color:#c9d1d9"><i class="bi bi-table me-2"></i>Portfolio Overview</h5>
+    <table id="portfolio-table" class="table table-dark table-hover w-100">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Day Chg %</th>
+          <th>YTD Chg %</th>
+          <th>Avg Cost</th>
+          <th>Live Price</th>
+          <th>52w Range</th>
+          <th>Value (EUR)</th>
+          <th>Cost (EUR)</th>
+          <th>P&amp;L (EUR)</th>
+          <th>Stock Gain</th>
+          <th>Return %</th>
+          <th>Div (EUR)</th>
+          <th>Div Yield %</th>
+          <th>Total Ret+Div %</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <!-- ── Details Table ── -->
+  <div id="details-table-wrapper" class="p-3" style="background:#161b22; border:1px solid #30363d; border-radius:12px; overflow:hidden;">
+    <h5 class="mb-3" style="color:#c9d1d9"><i class="bi bi-info-circle me-2"></i>Position Details</h5>
+    <table id="details-table" class="table table-dark table-hover w-100">
+      <thead>
+        <tr>
+          <th>Symbol</th>
+          <th>Name</th>
+          <th>Qty</th>
+          <th>Ccy</th>
+          <th>Alloc %</th>
+          <th>FX Gain</th>
+          <th>Buy Date</th>
+        </tr>
+      </thead>
+      <tbody id="details-table-body"></tbody>
+    </table>
+  </div>
+
+  <!-- ── Dividend Growth Charts ── -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="chart-card">
+        <h6><i class="bi bi-graph-up me-1"></i>Dividend Growth Trends &mdash; <span style="color:#8b949e">Annual dividend income per stock (EUR, showing stocks with &gt;100 EUR annually)</span></h6>
+        <div id="div-growth-loading" class="text-center py-4" style="color:#8b949e; font-size:.85rem;">
+          <span class="spinner-border spinner-border-sm me-2"></span>Loading dividend growth data…
+        </div>
+        <div class="chart-container" id="div-growth-chart-wrap" style="height:340px; display:none;">
+          <canvas id="chart-dividend-growth"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Dividend Monthly Average & YoY Growth ── -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+      <div class="chart-card">
+        <h6><i class="bi bi-calendar-month me-1"></i>Average Monthly Dividend &mdash; <span style="color:#8b949e">Per month, by year (EUR)</span></h6>
+        <div class="chart-container" style="height:320px;">
+          <canvas id="chart-dividend-monthly"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <div class="chart-card">
+        <h6><i class="bi bi-arrow-up-circle me-1"></i>YoY Dividend Growth &mdash; <span style="color:#8b949e">Year-over-year % increase</span></h6>
+        <div class="chart-container" style="height:320px;">
+          <canvas id="chart-dividend-yoy"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Dividend History Table ── -->
+  <div class="section-divider mb-3 mt-2">
+    <i class="bi bi-cash-coin me-1"></i>Dividend History
+    <span style="font-size:.7rem; color:#8b949e; text-transform:none; letter-spacing:0; margin-left:.75rem;">
+      Per-payment records since purchase date — net = gross minus withholding tax (33% Belgian / 50% other)
+    </span>
+  </div>
+  <div id="div-table-loading" class="text-center py-3" style="color:#8b949e; font-size:.85rem;">
+    <span class="spinner-border spinner-border-sm me-2"></span>Loading dividend data…
+  </div>
+  <div id="div-table-wrapper" class="p-3" style="display:none;">
+    <div class="d-flex gap-4 mb-3">
+      <div class="summary-card" style="padding:.5rem 1rem;">
+        <div class="label">Total Gross (filtered)</div>
+        <div class="value" id="div-total-gross" style="font-size:1.3rem;">—</div>
+      </div>
+      <div class="summary-card" style="padding:.5rem 1rem;">
+        <div class="label">Total Net (filtered, after tax)</div>
+        <div class="value gain" id="div-total-net" style="font-size:1.3rem;">—</div>
+      </div>
+    </div>
+    <table id="div-table" class="table table-dark table-hover w-100" style="font-size:.82rem;">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Symbol</th>
+          <th>Name</th>
+          <th>Ccy</th>
+          <th>Qty</th>
+          <th>Amt/Share</th>
+          <th>Gross (EUR)</th>
+          <th>Tax %</th>
+          <th>Net (EUR)</th>
+        </tr>
+        <tr>
+          <th>
+            <select id="div-year-filter" class="form-select form-select-sm" style="min-width:120px; background:#0d1117; color:#e0e0e0; border:1px solid #30363d;">
+              <option value="ALL">All years</option>
+            </select>
+          </th>
+          <th>
+            <select id="div-symbol-filter" class="form-select form-select-sm" style="min-width:120px; background:#0d1117; color:#e0e0e0; border:1px solid #30363d;">
+              <option value="ALL">All stocks</option>
+            </select>
+          </th>
+          <th></th>
+          <th></th>
+          <th></th>
+          <th></th>
+          <th></th>
+          <th></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="div-table-body"></tbody>
+    </table>
+  </div>
+
+  <!-- ── Realized Gains / Losses Table ── -->
+  <div class="section-divider mb-3 mt-4">
+    <i class="bi bi-arrow-left-right me-1"></i>Realized Gains &amp; Losses
+    <span style="font-size:.7rem; color:#8b949e; text-transform:none; letter-spacing:0; margin-left:.75rem;">
+      Closed/sold positions matched FIFO — gain = (sell price − cost price) × qty
+    </span>
+  </div>
+  <div id="realized-table-loading" class="text-center py-3" style="color:#8b949e; font-size:.85rem;">
+    <span class="spinner-border spinner-border-sm me-2"></span>Loading realized gains…
+  </div>
+  <div id="realized-table-wrapper" class="p-3" style="display:none;">
+    <div class="d-flex gap-4 mb-3">
+      <div class="summary-card" style="padding:.5rem 1rem;">
+        <div class="label">Total Realized (EUR)</div>
+        <div class="value" id="realized-total-eur" style="font-size:1.3rem;">—</div>
+      </div>
+    </div>
+    <table id="realized-table" class="table table-dark table-hover w-100" style="font-size:.82rem;">
+      <thead>
+        <tr>
+          <th>Sell Date</th>
+          <th>Symbol</th>
+          <th>Name</th>
+          <th>Ccy</th>
+          <th>Qty</th>
+          <th>Cost Price</th>
+          <th>Sell Price</th>
+          <th>Gain (Native)</th>
+          <th>Gain (EUR)</th>
+        </tr>
+        <tr>
+          <th>
+            <select id="realized-year-filter" class="form-select form-select-sm" style="min-width:120px; background:#0d1117; color:#e0e0e0; border:1px solid #30363d;">
+              <option value="ALL">All years</option>
+            </select>
+          </th>
+          <th>
+            <select id="realized-symbol-filter" class="form-select form-select-sm" style="min-width:120px; background:#0d1117; color:#e0e0e0; border:1px solid #30363d;">
+              <option value="ALL">All stocks</option>
+            </select>
+          </th>
+          <th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+        </tr>
+      </thead>
+      <tbody id="realized-table-body"></tbody>
+    </table>
+  </div>
+
+</div><!-- /container -->
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+
+<script>
+/* =====================================================================
+   Portfolio Visualizer – client JS
+   ===================================================================== */
+'use strict';
+
+// ── palette ──────────────────────────────────────────────────────────
+const PALETTE = [
+  '#388bfd','#3fb950','#f0883e','#d2a8ff','#e3b341','#79c0ff',
+  '#56d364','#ff7b72','#ffa657','#bc8cff','#8b949e','#58a6ff',
+  '#1f6feb','#2ea043','#e3b341','#388bfd','#f85149','#3fb950',
+  '#ff7b72','#ffa657','#d2a8ff','#79c0ff','#56d364','#e3b341','#bc8cff',
+];
+
+// ── state ─────────────────────────────────────────────────────────────
+let dtTable       = null;
+let dtDetailsTable= null;
+let chartAlloc    = null;
+let chartPnl      = null;
+let chartRetPct   = null;
+let chartDivGrowth= null;
+let chartDivMonthly= null;
+let chartDivYoY   = null;
+let chartDailyRet = null;
+let chartDailyGain = null;
+let autoInterval  = null;
+let countdownTimer= null;
+let countdownSecs = 0;
+let totalSecs     = 0;
+let showEur       = true;
+
+// ── helpers ───────────────────────────────────────────────────────────
+const fmt = (v, dec=2, prefix='') =>
+  v == null ? '—' : prefix + new Intl.NumberFormat('en-EU', {minimumFractionDigits: dec, maximumFractionDigits: dec}).format(v);
+
+const fmtEur  = v => v == null ? '—' : '€' + new Intl.NumberFormat('en-EU', {minimumFractionDigits:2, maximumFractionDigits:2}).format(v);
+const fmtPct  = v => v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+const cls     = v => v == null ? 'neutral' : v >= 0 ? 'gain' : 'loss';
+const marketBadge = s => {
+  const map = {REGULAR:'badge-regular',PRE:'badge-pre',POST:'badge-post',CLOSED:'badge-closed'};
+  const c = map[s] || 'badge-closed';
+  return `<span class="badge-market ${c}">${s||'—'}</span>`;
+};
+
+// ── DataTable init ────────────────────────────────────────────────────
+function initTable() {
+  // Main portfolio table (without symbol, qty, ccy, buy date, alloc %, fx gain)
+  dtTable = $('#portfolio-table').DataTable({
+    paging: true,
+    pageLength: 30,
+    lengthMenu: [10, 25, 30, 50, 100],
+    order: [[6, 'desc']],   // sort by Value EUR desc
+    scrollX: true,
+    language: { search: '<i class="bi bi-search"></i>', searchPlaceholder: 'Filter…' },
+    columnDefs: [
+      {
+        targets: '_all',
+        render: function(data, type) {
+          if (data !== null && typeof data === 'object') {
+            if (type === 'sort')    return data._ != null ? data._ : -Infinity;
+            if (type === 'filter') return data.filter != null ? String(data.filter) : '';
+            return data.display != null ? data.display : '';
+          }
+          return data;
+        }
+      },
+      // Force numeric type for percentage and currency columns
+      { targets: [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13], type: 'num' }
+    ],
+  });
+
+  // Details table (symbol, name, qty, ccy, alloc %, fx gain, buy date)
+  dtDetailsTable = $('#details-table').DataTable({
+    paging: true,
+    pageLength: 30,
+    lengthMenu: [10, 25, 30, 50, 100],
+    order: [[0, 'asc']],   // sort by Symbol asc
+    scrollX: true,
+    language: { search: '<i class="bi bi-search"></i>', searchPlaceholder: 'Filter…' },
+    columnDefs: [{
+      targets: '_all',
+      render: function(data, type) {
+        if (data !== null && typeof data === 'object') {
+          if (type === 'sort')    return data._ != null ? data._ : -Infinity;
+          if (type === 'filter') return data.filter != null ? String(data.filter) : '';
+          return data.display != null ? data.display : '';
+        }
+        return data;
+      }
+    }],
+  });
+}
+
+// ── Chart helpers ─────────────────────────────────────────────────────
+const chartDefaults = {
+  color: '#c9d1d9',
+  plugins: { legend: { labels: { color: '#c9d1d9', font: { size: 11 } } } },
+};
+Chart.defaults.color = '#c9d1d9';
+
+function buildAllocChart(labels, values) {
+  const ctx = document.getElementById('chart-allocation').getContext('2d');
+  const data = { labels, datasets: [{ data: values, backgroundColor: PALETTE, borderWidth: 1, borderColor: '#0f1117' }] };
+  if (chartAlloc) chartAlloc.destroy();
+  chartAlloc = new Chart(ctx, {
+    type: 'doughnut',
+    data,
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { color: '#c9d1d9', font:{size:10}, boxWidth:12, padding:8 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmtEur(ctx.raw)} (${(ctx.raw/ctx.dataset.data.reduce((a,b)=>a+b,0)*100).toFixed(1)}%)` } },
+      },
+    },
+  });
+}
+
+function buildPnlChart(labels, values) {
+  const colors = values.map(v => v >= 0 ? '#3fb95099' : '#f8514999');
+  const borders = values.map(v => v >= 0 ? '#3fb950' : '#f85149');
+  const ctx = document.getElementById('chart-pnl').getContext('2d');
+  if (chartPnl) chartPnl.destroy();
+  chartPnl = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'P&L (EUR)', data: values, backgroundColor: colors, borderColor: borders, borderWidth: 1 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${fmtEur(ctx.raw)}` } } },
+      scales: {
+        x: { ticks: { color: '#8b949e', font:{size:10} }, grid: { color: '#21262d' } },
+        y: { ticks: { color: '#8b949e', callback: v => '€' + v.toLocaleString() }, grid: { color: '#21262d' } },
+      },
+    },
+  });
+}
+
+function buildReturnPctChart(labels, values) {
+  // Filter out GEV and VERNOVA
+  const filtered = labels.map((label, i) => ({ label, value: values[i] }))
+    .filter(item => !['GEV', 'VERNOVA'].includes(item.label));
+
+  const filteredLabels = filtered.map(item => item.label);
+  const filteredValues = filtered.map(item => item.value);
+
+  const colors = filteredValues.map(v => v >= 0 ? '#3fb95099' : '#f8514999');
+  const borders = filteredValues.map(v => v >= 0 ? '#3fb950' : '#f85149');
+  const ctx = document.getElementById('chart-return-pct').getContext('2d');
+  if (chartRetPct) chartRetPct.destroy();
+  chartRetPct = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: filteredLabels,
+      datasets: [{ label: 'Return %', data: filteredValues, backgroundColor: colors, borderColor: borders, borderWidth: 1 }],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${fmtPct(ctx.raw)}` } } },
+      scales: {
+        x: { ticks: { color: '#8b949e', callback: v => v + '%' }, grid: { color: '#21262d' } },
+        y: { ticks: { color: '#8b949e', font:{size:10} }, grid: { color: '#21262d' } },
+      },
+    },
+  });
+}
+
+function buildDividendGrowthChart(bySymbol) {
+  const ctx = document.getElementById('chart-dividend-growth').getContext('2d');
+  if (chartDivGrowth) chartDivGrowth.destroy();
+
+  const datasets = [];
+  let colorIdx = 0;
+
+  // Filter stocks: only show those with >100 EUR in the most recent year
+  for (const [sym, data] of Object.entries(bySymbol)) {
+    const amounts = data.net_eur;
+    const maxAmount = Math.max(...amounts);
+
+    // Only include if max annual amount > 100 EUR
+    if (maxAmount > 100) {
+      datasets.push({
+        label: sym,
+        data: data.years.map((y, i) => ({ x: y, y: data.net_eur[i] })),
+        borderColor: PALETTE[colorIdx % PALETTE.length],
+        backgroundColor: 'transparent',
+        pointRadius: 3,
+        tension: 0,
+      });
+      colorIdx++;
+    }
+  }
+
+  chartDivGrowth = new Chart(ctx, {
+    type: 'line',
+    data: { datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#c9d1d9', font: { size: 10 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${fmtEur(ctx.raw.y)}`,
+          },
+        },
+      },
+      scales: {
+        x: { type: 'linear', ticks: { color: '#8b949e', callback: v => v.toString() }, grid: { color: '#21262d' } },
+        y: { ticks: { color: '#8b949e', callback: v => '€' + v.toLocaleString() }, grid: { color: '#21262d' } },
+      },
+    },
+  });
+
+  document.getElementById('div-growth-loading').style.display = 'none';
+  document.getElementById('div-growth-chart-wrap').style.display = 'block';
+
+  // Build monthly average and YoY charts
+  buildMonthlyAverageChart(bySymbol);
+  buildYoYGrowthChart(bySymbol);
+}
+
+function buildMonthlyAverageChart(bySymbol) {
+  const ctx = document.getElementById('chart-dividend-monthly').getContext('2d');
+  if (chartDivMonthly) chartDivMonthly.destroy();
+
+  // Aggregate total annual dividends across all stocks per year
+  const yearTotals = {};
+  for (const [sym, data] of Object.entries(bySymbol)) {
+    data.years.forEach((year, i) => {
+      yearTotals[year] = (yearTotals[year] || 0) + data.net_eur[i];
+    });
+  }
+
+  const years = Object.keys(yearTotals).sort();
+  const monthlyAverages = years.map(year => (yearTotals[year] / 12).toFixed(2));
+
+  chartDivMonthly = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [{
+        label: 'Avg Monthly Dividend (EUR)',
+        data: monthlyAverages,
+        backgroundColor: '#388bfd99',
+        borderColor: '#388bfd',
+        borderWidth: 1,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${fmtEur(parseFloat(ctx.raw))}`,
+          },
+        },
+      },
+      scales: {
+        y: {
+          ticks: { color: '#8b949e', callback: v => '€' + v.toLocaleString() },
+          grid: { color: '#21262d' },
+        },
+        x: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' } },
+      },
+    },
+  });
+}
+
+function buildYoYGrowthChart(bySymbol) {
+  const ctx = document.getElementById('chart-dividend-yoy').getContext('2d');
+  if (chartDivYoY) chartDivYoY.destroy();
+
+  // Aggregate total annual dividends across all stocks per year
+  const yearTotals = {};
+  for (const [sym, data] of Object.entries(bySymbol)) {
+    data.years.forEach((year, i) => {
+      yearTotals[year] = (yearTotals[year] || 0) + data.net_eur[i];
+    });
+  }
+
+  const years = Object.keys(yearTotals).sort();
+  const totals = years.map(year => yearTotals[year]);
+
+  // Calculate YoY growth percentages
+  const yoyGrowth = [null]; // First year has no prior year
+  for (let i = 1; i < totals.length; i++) {
+    if (totals[i-1] > 0) {
+      const growthPct = ((totals[i] - totals[i-1]) / totals[i-1]) * 100;
+      yoyGrowth.push(growthPct);
+    } else {
+      yoyGrowth.push(null);
+    }
+  }
+
+  // Filter out null values for display
+  const validData = years.map((year, i) => ({ year, growth: yoyGrowth[i] }))
+    .filter(item => item.growth !== null);
+
+  const validYears = validData.map(item => item.year);
+  const validGrowth = validData.map(item => item.growth);
+
+  const colors = validGrowth.map(v => v >= 0 ? '#3fb95099' : '#f8514999');
+  const borders = validGrowth.map(v => v >= 0 ? '#3fb950' : '#f85149');
+
+  chartDivYoY = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: validYears,
+      datasets: [{
+        label: 'YoY Dividend Growth %',
+        data: validGrowth,
+        backgroundColor: colors,
+        borderColor: borders,
+        borderWidth: 1,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${fmtPct(ctx.raw)}`,
+          },
+        },
+      },
+      scales: {
+        y: {
+          ticks: { color: '#8b949e', callback: v => v + '%' },
+          grid: { color: '#21262d' },
+        },
+        x: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' } },
+      },
+    },
+  });
+}
+
+// ── Annual history chart ─────────────────────────────────────────────
+// annual_returns   = year-over-year % (how much that specific year moved vs previous year-end)
+// cumulative_returns = total gain from cost basis to that year-end (%)
+// cagr              = compound annual growth rate from earliest purchase to that year-end (%)
+let chartAnnual = null;
+
+function buildAnnualChart(yearlyValue, annualReturns, cumulativeReturns, cagrData, yearlyCost) {
+  const years = Object.keys(yearlyValue).sort();
+  const values = years.map(y => yearlyValue[y]);
+  const costs  = yearlyCost ? years.map(y => yearlyCost[y] ?? null) : null;
+  const yoy    = years.map(y => annualReturns[y]    ?? null);
+  const cumul  = years.map(y => cumulativeReturns[y] ?? null);
+  const cagrs  = years.map(y => cagrData[y]          ?? null);
+
+  const ptColor = arr => arr.map(v => v == null ? '#8b949e' : v >= 0 ? '#3fb950' : '#f85149');
+
+  const ctx = document.getElementById('chart-annual').getContext('2d');
+  if (chartAnnual) chartAnnual.destroy();
+  chartAnnual = new Chart(ctx, {
+    data: {
+      labels: years,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Portfolio Value (EUR)',
+          data: values,
+          backgroundColor: '#388bfd22',
+          borderColor: '#388bfd',
+          borderWidth: 1,
+          yAxisID: 'yValue',
+          order: 4,
+        },
+        ...(costs ? [{
+          type: 'line',
+          label: 'Invested Capital (EUR)',
+          data: costs,
+          borderColor: '#f0883e',
+          backgroundColor: '#f0883e12',
+          fill: true,
+          pointBackgroundColor: '#f0883e',
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          tension: 0.3,
+          borderDash: [5, 3],
+          yAxisID: 'yValue',
+          order: 5,
+        }] : []),
+        {
+          type: 'line',
+          label: 'YoY Return %',
+          data: yoy,
+          borderColor: '#e3b341',
+          backgroundColor: 'transparent',
+          pointBackgroundColor: ptColor(yoy),
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          tension: 0.3,
+          yAxisID: 'yReturn',
+          order: 3,
+          borderDash: [4, 3],
+        },
+        {
+          type: 'line',
+          label: 'Cumulative Return %',
+          data: cumul,
+          borderColor: '#3fb950',
+          backgroundColor: 'transparent',
+          pointBackgroundColor: ptColor(cumul),
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          tension: 0.3,
+          yAxisID: 'yReturn',
+          order: 2,
+        },
+        {
+          type: 'line',
+          label: 'CAGR %',
+          data: cagrs,
+          borderColor: '#d2a8ff',
+          backgroundColor: 'transparent',
+          pointBackgroundColor: ptColor(cagrs),
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          tension: 0.3,
+          yAxisID: 'yReturn',
+          order: 1,
+          borderDash: [2, 2],
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#c9d1d9', font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              if (ctx.dataset.yAxisID === 'yValue') return ` ${ctx.dataset.label}: ${fmtEur(ctx.raw)}`;
+              return ctx.raw != null ? ` ${ctx.dataset.label}: ${fmtPct(ctx.raw)}` : ` ${ctx.dataset.label}: —`;
+            },
+          },
+        },
+      },
+      scales: {
+        yValue: {
+          type: 'linear',
+          position: 'left',
+          ticks: { color: '#8b949e', callback: v => '€' + (v / 1000).toFixed(0) + 'k' },
+          grid: { color: '#21262d' },
+        },
+        yReturn: {
+          type: 'linear',
+          position: 'right',
+          ticks: { color: '#c9d1d9', callback: v => v + '%' },
+          grid: { drawOnChartArea: false },
+        },
+        x: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' } },
+      },
+    },
+  });
+
+  document.getElementById('history-loading').style.display = 'none';
+  document.getElementById('history-chart-wrap').style.display = 'block';
+}
+
+// ── Daily Returns chart ─────────────────────────────────────────────
+function buildDailyReturnsChart(snapshots) {
+  const labels = snapshots.map(s => s.date);
+  const values = snapshots.map(s => s.return_pct);
+  const ctx = document.getElementById('chart-daily-returns').getContext('2d');
+  if (chartDailyRet) chartDailyRet.destroy();
+
+  // Color the line segment based on whether return is positive or negative
+  const pointColors = values.map(v => v >= 0 ? '#3fb950' : '#f85149');
+
+  chartDailyRet = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Portfolio Return %',
+        data: values,
+        borderColor: '#388bfd',
+        backgroundColor: 'rgba(56,139,253,0.1)',
+        pointBackgroundColor: pointColors,
+        pointBorderColor: pointColors,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        tension: 0.3,
+        fill: true,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const s = snapshots[ctx.dataIndex];
+              let tip = ` Return: ${fmtPct(s.return_pct)}`;
+              if (s.total_value_eur != null) tip += `  |  Value: ${fmtEur(s.total_value_eur)}`;
+              if (s.total_cost_eur != null)  tip += `  |  Cost: ${fmtEur(s.total_cost_eur)}`;
+              return tip;
+            },
+          },
+        },
+        zoom: {
+          pan: { enabled: true, mode: 'x' },
+          zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+        },
+      },
+      scales: {
+        x: {
+          ticks: { color: '#8b949e', maxRotation: 45 },
+          grid: { color: '#21262d' },
+        },
+        y: {
+          ticks: { color: '#8b949e', callback: v => v.toFixed(1) + '%' },
+          grid: { color: '#21262d' },
+        },
+      },
+    },
+  });
+
+  document.getElementById('daily-returns-loading').style.display = 'none';
+  document.getElementById('daily-returns-chart-wrap').style.display = 'block';
+}
+
+function buildDailyGainChart(snapshots) {
+  const hasGain = snapshots.some(s => s.gain_eur != null);
+  if (!hasGain) {
+    document.getElementById('daily-gain-loading').style.display = 'none';
+    document.getElementById('daily-gain-empty').style.display = 'block';
+    return;
+  }
+
+  const labels = snapshots.map(s => s.date);
+  const values = snapshots.map(s => s.gain_eur);
+  const ctx = document.getElementById('chart-daily-gain').getContext('2d');
+  if (chartDailyGain) chartDailyGain.destroy();
+
+  const pointColors = values.map(v => v >= 0 ? '#3fb950' : '#f85149');
+
+  chartDailyGain = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Gain EUR',
+        data: values,
+        borderColor: '#da8ee7',
+        backgroundColor: 'rgba(218,142,231,0.1)',
+        pointBackgroundColor: pointColors,
+        pointBorderColor: pointColors,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        tension: 0.3,
+        fill: true,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const s = snapshots[ctx.dataIndex];
+              let tip = ` Gain: ${fmtEur(s.gain_eur)}`;
+              if (s.total_value_eur != null) tip += `  |  Value: ${fmtEur(s.total_value_eur)}`;
+              if (s.total_cost_eur != null)  tip += `  |  Cost: ${fmtEur(s.total_cost_eur)}`;
+              return tip;
+            },
+          },
+        },
+        zoom: {
+          pan: { enabled: true, mode: 'x' },
+          zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+        },
+      },
+      scales: {
+        x: {
+          ticks: { color: '#8b949e', maxRotation: 45 },
+          grid: { color: '#21262d' },
+        },
+        y: {
+          ticks: { color: '#8b949e', callback: v => fmtEur(v) },
+          grid: { color: '#21262d' },
+        },
+      },
+    },
+  });
+
+  document.getElementById('daily-gain-loading').style.display = 'none';
+  document.getElementById('daily-gain-chart-wrap').style.display = 'block';
+}
+
+async function fetchDailyReturns() {
+  try {
+    const res = await fetch('/api/daily-returns');
+    if (!res.ok) return;
+    const data = await res.json();
+    document.getElementById('daily-returns-loading').style.display = 'none';
+    document.getElementById('daily-gain-loading').style.display = 'none';
+    if (data.snapshots && data.snapshots.length > 0) {
+      buildDailyReturnsChart(data.snapshots);
+      buildDailyGainChart(data.snapshots);
+    } else {
+      document.getElementById('daily-returns-empty').style.display = 'block';
+      document.getElementById('daily-gain-empty').style.display = 'block';
+    }
+  } catch (err) {
+    console.error('Daily returns fetch error:', err);
+    document.getElementById('daily-returns-loading').style.display = 'none';
+    document.getElementById('daily-returns-empty').style.display = 'block';
+    document.getElementById('daily-gain-loading').style.display = 'none';
+    document.getElementById('daily-gain-empty').style.display = 'block';
+  }
+}
+
+async function fetchHistory() {
+  try {
+    const res = await fetch('/api/history');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Object.keys(data.yearly_value).length > 0) {
+      buildAnnualChart(data.yearly_value, data.annual_returns, data.cumulative_returns, data.cagr, data.yearly_cost);
+      // Store and overlay actual values onto benchmark chart whenever we get new data
+      _histYearly = data.yearly_value;
+      maybeRenderBenchmarkChart();
+    }
+    if (!data.ready) {
+      setTimeout(fetchHistory, 5000);
+    }
+  } catch (err) {
+    console.error('History fetch error:', err);
+  }
+}
+
+// ── Performance panel ───────────────────────────────────────────────
+let chartBenchmark = null;
+let _perfData      = null;   // cached /api/performance response
+let _histYearly    = null;   // cached yearly_value from /api/history
+
+function renderPerfKpis(d) {
+  const irrCls    = d.mwr_pct         == null ? 'neutral' : d.mwr_pct         >= 0 ? 'gain' : 'loss';
+  const irrDivCls = d.mwr_with_div_pct == null ? 'neutral' : d.mwr_with_div_pct >= 0 ? 'gain' : 'loss';
+  const gainCls   = d.total_gain_eur   >= 0 ? 'gain' : 'loss';
+  document.getElementById('p-irr').innerHTML =
+    d.mwr_pct != null
+      ? `<span class="${irrCls}">${fmtPct(d.mwr_pct)}</span>`
+      : '<span class="neutral">—</span>';
+  const irrDivEl  = document.getElementById('p-irr-div');
+  const irrDivSub = document.getElementById('p-irr-div-sub');
+  if (d.mwr_with_div_pct != null) {
+    irrDivEl.innerHTML = `<span class="${irrDivCls}">${fmtPct(d.mwr_with_div_pct)}</span>`;
+    irrDivSub.textContent = `net div ${fmtEur(d.total_net_div_eur)} included`;
+  } else if (!d.divs_loaded) {
+    irrDivEl.innerHTML = '<span class="neutral">⌛</span>';
+    irrDivSub.textContent = 'awaiting dividend data…';
+  }
+  const cagrCls = d.cagr_pct == null ? 'neutral' : d.cagr_pct >= 0 ? 'gain' : 'loss';
+  document.getElementById('p-cagr').innerHTML =
+    d.cagr_pct != null
+      ? `<span class="${cagrCls}">${fmtPct(d.cagr_pct)}</span>`
+      : '<span class="neutral">—</span>';
+  if (d.cagr_pct != null)
+    document.getElementById('p-cagr-sub').textContent = `over ${d.years_investing} yrs, p.a.`;
+  const ytdCls = d.ytd_return_pct == null ? 'neutral' : d.ytd_return_pct >= 0 ? 'gain' : 'loss';
+  const ytdEl  = document.getElementById('p-ytd');
+  const ytdSub = document.getElementById('p-ytd-sub');
+  if (d.ytd_return_pct != null) {
+    ytdEl.innerHTML = `<span class="${ytdCls}">${fmtPct(d.ytd_return_pct)}</span>`;
+  } else if (!d.ytd_ready) {
+    ytdEl.innerHTML = '<span class="neutral">⌛</span>';
+    ytdSub.textContent = 'awaiting history data…';
+  }
+  document.getElementById('p-invested').textContent   = fmtEur(d.total_invested_eur);
+  document.getElementById('p-years').textContent      = d.years_investing + ' years';
+}
+
+function buildBenchmarkChart(perfData, actualByYear) {
+  // Merge years from both sources
+  const yearSet = new Set(Object.keys(perfData.invested_capital_series));
+  if (actualByYear) Object.keys(actualByYear).forEach(y => yearSet.add(String(y)));
+  const years = Array.from(yearSet).sort();
+
+  const invested = years.map(y => perfData.invested_capital_series[y] ?? null);
+  const b = {};
+  for (const label of ['2%','3%','5%','7%'])
+    b[label] = years.map(y => perfData.benchmark_series[label]?.[y] ?? null);
+  const actual = actualByYear
+    ? years.map(y => actualByYear[y] ?? actualByYear[parseInt(y)] ?? null)
+    : null;
+
+  const ctx = document.getElementById('chart-benchmark').getContext('2d');
+  if (chartBenchmark) chartBenchmark.destroy();
+
+  const datasets = [
+    { label: 'Invested Capital', data: invested,
+      borderColor: '#8b949e', backgroundColor: '#8b949e18', fill: true,
+      borderWidth: 2, borderDash: [5, 4], pointRadius: 3, tension: 0.3, order: 6 },
+    { label: '@ 2% p.a.', data: b['2%'],
+      borderColor: '#388bfd44', backgroundColor: 'transparent',
+      borderWidth: 1.5, pointRadius: 2, tension: 0.3, order: 5 },
+    { label: '@ 3% p.a.', data: b['3%'],
+      borderColor: '#388bfd88', backgroundColor: 'transparent',
+      borderWidth: 1.5, pointRadius: 2, tension: 0.3, order: 4 },
+    { label: '@ 5% p.a.', data: b['5%'],
+      borderColor: '#388bfd', backgroundColor: 'transparent',
+      borderWidth: 2, pointRadius: 2, tension: 0.3, order: 3 },
+    { label: '@ 7% p.a.', data: b['7%'],
+      borderColor: '#79c0ff', backgroundColor: 'transparent',
+      borderWidth: 2, pointRadius: 2, tension: 0.3, order: 2 },
+  ];
+
+  if (actual) {
+    datasets.push({
+      label: 'Actual Portfolio', data: actual,
+      borderColor: '#3fb950', backgroundColor: '#3fb95018', fill: true,
+      borderWidth: 3, pointRadius: 4, pointBackgroundColor: '#3fb950',
+      tension: 0.3, order: 1,
+    });
+  }
+
+  chartBenchmark = new Chart(ctx, {
+    type: 'line',
+    data: { labels: years, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#c9d1d9', font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ctx.raw != null
+              ? ` ${ctx.dataset.label}: ${fmtEur(ctx.raw)}`
+              : ` ${ctx.dataset.label}: —`,
+          },
+        },
+      },
+      scales: {
+        y: { ticks: { color: '#8b949e', callback: v => '€' + (v/1000).toFixed(0) + 'k' }, grid: { color: '#21262d' } },
+        x: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' } },
+      },
+    },
+  });
+  document.getElementById('perf-loading').style.display = 'none';
+  document.getElementById('perf-chart-wrap').style.display = 'block';
+}
+
+function maybeRenderBenchmarkChart() {
+  if (_perfData) buildBenchmarkChart(_perfData, _histYearly);
+}
+
+async function fetchPerformance() {
+  try {
+    const res = await fetch('/api/performance');
+    if (!res.ok) return;
+    _perfData = await res.json();
+    renderPerfKpis(_perfData);
+    maybeRenderBenchmarkChart();
+  } catch (err) {
+    console.error('Performance fetch error:', err);
+  }
+}
+
+// ── Dividend history table ───────────────────────────────────────────
+let dtDivTable = null;
+let dividendRows = [];
+
+function uniqueSorted(values, numeric = false) {
+  const out = [...new Set(values)];
+  out.sort((a, b) => {
+    if (numeric) return Number(b) - Number(a);
+    return String(a).localeCompare(String(b));
+  });
+  return out;
+}
+
+function setSelectOptions(selectEl, options, allLabel) {
+  const current = selectEl.value || 'ALL';
+  selectEl.innerHTML = '';
+
+  const allOpt = document.createElement('option');
+  allOpt.value = 'ALL';
+  allOpt.textContent = allLabel;
+  selectEl.appendChild(allOpt);
+
+  for (const value of options) {
+    const opt = document.createElement('option');
+    opt.value = String(value);
+    opt.textContent = String(value);
+    selectEl.appendChild(opt);
+  }
+
+  selectEl.value = options.includes(current) ? current : 'ALL';
+}
+
+function applyDividendFilters() {
+  const year = document.getElementById('div-year-filter').value;
+  const symbol = document.getElementById('div-symbol-filter').value;
+
+  const filteredRows = dividendRows.filter(r => {
+    const rowYear = (r.date || '').slice(0, 4);
+    const yearMatch = year === 'ALL' || rowYear === year;
+    const symbolMatch = symbol === 'ALL' || r.symbol === symbol;
+    return yearMatch && symbolMatch;
+  });
+
+  const totalGross = filteredRows.reduce((acc, r) => acc + (r.total_gross_eur || 0), 0);
+  const totalNet = filteredRows.reduce((acc, r) => acc + (r.total_net_eur || 0), 0);
+  document.getElementById('div-total-gross').textContent = fmtEur(totalGross);
+  document.getElementById('div-total-net').textContent = fmtEur(totalNet);
+
+  // Destroy first so DataTables doesn't restore the previous unfiltered DOM.
+  if (dtDivTable) { dtDivTable.destroy(); dtDivTable = null; }
+
+  const tbody = document.getElementById('div-table-body');
+  tbody.innerHTML = '';
+  for (const r of filteredRows) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = [
+      `<td>${r.date}</td>`,
+      `<td><span class="badge" style="background:#21262d;color:#79c0ff;font-family:monospace">${r.symbol}</span></td>`,
+      `<td style="color:#8b949e">${r.name}</td>`,
+      `<td>${r.currency}</td>`,
+      `<td class="text-end">${r.quantity}</td>`,
+      `<td class="text-end">${r.gross_per_share.toFixed(4)}</td>`,
+      `<td class="text-end">${fmtEur(r.total_gross_eur)}</td>`,
+      `<td class="text-end" style="color:#8b949e">${(r.effective_rate * 100).toFixed(1)}%</td>`,
+      `<td class="text-end gain">${fmtEur(r.total_net_eur)}</td>`,
+    ].join('');
+    tbody.appendChild(tr);
+  }
+
+  dtDivTable = $('#div-table').DataTable({
+    order: [[0, 'desc']],
+    pageLength: 25,
+    language: { search: 'Filter:' },
+    columnDefs: [{ targets: '_all', render: function(d, type) {
+      if (d !== null && typeof d === 'object') {
+        if (type === 'sort')   return d._ != null ? d._ : -Infinity;
+        if (type === 'filter') return d.filter != null ? String(d.filter) : '';
+        return d.display != null ? d.display : '';
+      }
+      return d;
+    }}],
+    orderCellsTop: true,
+  });
+}
+
+function renderDividendTable(data) {
+  document.getElementById('div-table-loading').style.display = 'none';
+  document.getElementById('div-table-wrapper').style.display = 'block';
+  dividendRows = Array.isArray(data.rows) ? data.rows : [];
+
+  const yearOptions = uniqueSorted(
+    dividendRows
+      .map(r => (r.date || '').slice(0, 4))
+      .filter(y => y.length === 4),
+    true
+  );
+  const symbolOptions = uniqueSorted(dividendRows.map(r => r.symbol).filter(Boolean));
+
+  setSelectOptions(document.getElementById('div-year-filter'), yearOptions, 'All years');
+  setSelectOptions(document.getElementById('div-symbol-filter'), symbolOptions, 'All stocks');
+
+  applyDividendFilters();
+}
+
+async function fetchDividends() {
+  try {
+    const res = await fetch('/api/dividends');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.ready && data.rows.length > 0) {
+      renderDividendTable(data);
+    } else if (!data.ready) {
+      setTimeout(fetchDividends, 5000);
+    }
+  } catch (err) {
+    console.error('Dividend table fetch error:', err);
+  }
+}
+
+// ── Render data ───────────────────────────────────────────────────────
+function renderPortfolio(data) {
+  const { rows, summary } = data;
+  showEur = document.getElementById('eur-toggle').checked;
+
+  // Today's Return tile (USD positions included only when US market is REGULAR)
+  let todayGainEur = 0;
+  let todayPrevBaseEur = 0;
+  let usExcluded = false;
+  // Geographic zone accumulators
+  let euGainEur = 0, euBaseEur = 0;
+  let usGainEur = 0, usBaseEur = 0;
+  let usMarketState = null;
+  for (const r of rows) {
+    if (r.current_value_eur == null || r.change_pct_today == null) continue;
+    const isUs = r.currency === 'USD';
+    const prevCloseEur = r.current_value_eur / (1 + r.change_pct_today / 100);
+    const gainEur = r.current_value_eur - prevCloseEur;
+    if (isUs) {
+      usGainEur += gainEur;
+      usBaseEur += prevCloseEur;
+      if (!usMarketState) usMarketState = r.market_state;
+    } else {
+      euGainEur += gainEur;
+      euBaseEur += prevCloseEur;
+    }
+    // Only include US stocks when their market is actually open (REGULAR)
+    // This prevents yesterday's US movements from leaking into today's European return
+    if (isUs && r.market_state !== 'REGULAR') { usExcluded = true; continue; }
+    todayGainEur    += gainEur;
+    todayPrevBaseEur += prevCloseEur;
+  }
+  const todayGainPct = todayPrevBaseEur > 0 ? (todayGainEur / todayPrevBaseEur * 100) : null;
+  const todayCls = todayGainEur >= 0 ? 'gain' : 'loss';
+  document.getElementById('s-today-gain').innerHTML =
+    `<span class="${todayCls}">${fmtEur(todayGainEur)}</span>`;
+  document.getElementById('s-today-gain-pct').innerHTML =
+    todayGainPct != null ? `<span class="${todayCls}">${fmtPct(todayGainPct)}</span>` : '—';
+  document.getElementById('s-today-gain-sub').textContent =
+    usExcluded ? 'USD excl. (pre-market)' : 'all markets';
+
+  // Europe tile
+  const euGainPct = euBaseEur > 0 ? (euGainEur / euBaseEur * 100) : null;
+  const euCls = euGainEur >= 0 ? 'gain' : 'loss';
+  document.getElementById('s-today-eu-gain').innerHTML =
+    `<span class="${euCls}">${fmtEur(euGainEur)}</span>`;
+  document.getElementById('s-today-eu-gain-pct').innerHTML =
+    euGainPct != null ? `<span class="${euCls}">${fmtPct(euGainPct)}</span>` : '—';
+
+  // US tile
+  const usGainPct = usBaseEur > 0 ? (usGainEur / usBaseEur * 100) : null;
+  const usCls = usGainEur >= 0 ? 'gain' : 'loss';
+  document.getElementById('s-today-us-gain').innerHTML =
+    `<span class="${usCls}">${fmtEur(usGainEur)}</span>`;
+  document.getElementById('s-today-us-gain-pct').innerHTML =
+    usGainPct != null ? `<span class="${usCls}">${fmtPct(usGainPct)}</span>` : '—';
+  const usStateMap = { REGULAR: 'market open', PRE: 'pre-market', POST: 'post-market', CLOSED: 'market closed' };
+  document.getElementById('s-today-us-sub').textContent =
+    usMarketState ? (usStateMap[usMarketState] || 'USD positions') : 'USD positions';
+
+  // Summary cards
+  const gainCls = summary.total_gain_eur >= 0 ? 'gain' : 'loss';
+  document.getElementById('s-total-value').textContent = fmtEur(summary.total_value_eur);
+  document.getElementById('s-total-gain').innerHTML    = `<span class="${gainCls}">${fmtEur(summary.total_gain_eur)}</span>`;
+  document.getElementById('s-gain-pct').innerHTML      = `<span class="${gainCls}">${fmtPct(summary.total_gain_pct)}</span>`;
+  document.getElementById('s-positions').textContent   = summary.position_count;
+  if (summary.total_div_eur != null) {
+    document.getElementById('s-total-div').textContent = fmtEur(summary.total_div_eur);
+    document.getElementById('s-total-div-gross').textContent =
+      `gross ${fmtEur(summary.total_div_gross_eur)} (tax withheld)`;
+    const retDivCls = summary.total_return_with_div_pct >= 0 ? 'gain' : 'loss';
+    document.getElementById('s-total-return-div').innerHTML =
+      `<span class="${retDivCls}">${fmtPct(summary.total_return_with_div_pct)}</span>`;
+  }
+
+  // FX breakdown
+  const stockGainCls = summary.total_stock_gain_eur >= 0 ? 'gain' : 'loss';
+  const fxGainCls = summary.total_fx_gain_eur >= 0 ? 'gain' : 'loss';
+  document.getElementById('s-stock-gain').innerHTML = `<span class="${stockGainCls}">${fmtEur(summary.total_stock_gain_eur)}</span>`;
+  document.getElementById('s-fx-gain').innerHTML = `<span class="${fxGainCls}">${fmtEur(summary.total_fx_gain_eur)}</span>`;
+
+  // Realized gain and total effective gain
+  if (summary.total_realized_gain_eur != null) {
+    const realizedCls = summary.total_realized_gain_eur >= 0 ? 'gain' : 'loss';
+    document.getElementById('s-realized-gain').innerHTML = `<span class="${realizedCls}">${fmtEur(summary.total_realized_gain_eur)}</span>`;
+  }
+  if (summary.total_effective_gain_eur != null) {
+    const effectiveCls = summary.total_effective_gain_eur >= 0 ? 'gain' : 'loss';
+    document.getElementById('s-effective-gain').innerHTML = `<span class="${effectiveCls}">${fmtEur(summary.total_effective_gain_eur)}</span>`;
+  }
+
+  // Concentration risk
+  document.getElementById('s-largest-position').textContent = `${summary.largest_position_pct.toFixed(1)}%`;
+  const riskEl = document.getElementById('s-concentration-risk');
+  if (summary.largest_position_pct > 15) {
+    riskEl.textContent = '⚠️ High concentration';
+    riskEl.style.color = '#e3b341';
+  } else if (summary.largest_position_pct > 10) {
+    riskEl.textContent = 'Moderate concentration';
+    riskEl.style.color = '#8b949e';
+  } else {
+    riskEl.textContent = 'Well diversified';
+    riskEl.style.color = '#3fb950';
+  }
+
+  // Last updated
+  const ts = summary.last_refresh ? new Date(summary.last_refresh).toLocaleTimeString() : '—';
+  document.getElementById('last-updated').textContent = 'Last updated: ' + ts;
+
+  // Helper: orthogonal cell — sort/filter on raw number, display formatted HTML
+  const cell = (sortVal, html) => ({ _: sortVal ?? -Infinity, display: html, filter: sortVal ?? '' });
+
+  // Table rows
+  dtTable.clear();
+  dtDetailsTable.clear();
+  rows.forEach(r => {
+    const priceStr  = r.live_price != null
+      ? `<span>${fmt(r.live_price, 4)}</span>`
+      : '<span class="neutral">—</span>';
+    const chgStr    = r.change_pct_today != null
+      ? `<span class="${cls(r.change_pct_today)}">${fmtPct(r.change_pct_today)}</span>`
+      : '<span class="neutral">—</span>';
+    const ytdStr    = r.ytd_change_pct != null
+      ? `<span class="${cls(r.ytd_change_pct)}">${fmtPct(r.ytd_change_pct)}</span>`
+      : '<span class="neutral">—</span>';
+    const valNative = r.current_value_native != null ? fmt(r.current_value_native, 2) : '—';
+    const valEur    = r.current_value_eur    != null ? fmtEur(r.current_value_eur)    : '—';
+    const costEur   = fmtEur(r.cost_basis_eur);
+    const pnlStr    = r.total_gain_eur != null
+      ? `<span class="${cls(r.total_gain_eur)}">${fmtEur(r.total_gain_eur)}</span>`
+      : '<span class="neutral">—</span>';
+    const retStr    = r.gain_pct != null
+      ? `<span class="${cls(r.gain_pct)}">${fmtPct(r.gain_pct)}</span>`
+      : '<span class="neutral">—</span>';
+    const divEurStr  = r.total_div_eur != null
+      ? `<span class="gain" title="Gross: ${fmtEur(r.total_div_gross_eur)} • Tax: ${r.div_tax_rate_pct}%">${fmtEur(r.total_div_eur)}</span>`
+      : '<span class="neutral" title="Loading…">⌛</span>';
+    const divYieldStr = r.div_yield_pct != null
+      ? `<span class="gain" title="Net yield vs cost basis">${fmtPct(r.div_yield_pct)}</span>`
+      : '<span class="neutral" title="Loading…">⌛</span>';
+    const retDivStr  = r.total_return_with_div_pct != null
+      ? `<span class="${cls(r.total_return_with_div_pct)}">${fmtPct(r.total_return_with_div_pct)}</span>`
+      : '<span class="neutral">—</span>';
+
+    // 52-week range
+    let week52Str = '<span class="neutral">—</span>';
+    if (r.week_52_high && r.week_52_low && r.live_price) {
+      const nearHigh = r.pct_from_high != null && r.pct_from_high > -5;
+      const nearLow = r.pct_from_low != null && r.pct_from_low < 5;
+      const rangeColor = nearHigh ? '#3fb950' : nearLow ? '#f85149' : '#8b949e';
+      week52Str = `<span style="color:${rangeColor}" title="High: ${r.week_52_high} | Low: ${r.week_52_low}">`
+        + `${r.week_52_low.toFixed(2)} – ${r.week_52_high.toFixed(2)}</span>`;
+    }
+
+    // Allocation %
+    const allocStr = r.allocation_pct != null
+      ? `<span class="${r.allocation_pct > 15 ? 'loss' : r.allocation_pct > 10 ? 'neutral' : 'gain'}">${r.allocation_pct.toFixed(1)}%</span>`
+      : '<span class="neutral">—</span>';
+
+    // FX breakdown
+    const stockGainStr = r.stock_gain_eur != null
+      ? `<span class="${cls(r.stock_gain_eur)}">${fmtEur(r.stock_gain_eur)}</span>`
+      : '<span class="neutral">—</span>';
+    const fxGainStr = r.fx_gain_eur != null
+      ? `<span class="${cls(r.fx_gain_eur)}">${fmtEur(r.fx_gain_eur)}</span>`
+      : '<span class="neutral">—</span>';
+
+    // Build avg-cost cell (show WAVG badge + tooltip for multi-lot positions)
+    let costCellHtml;
+    if (r.n_lots > 1) {
+      const lotLines = r.lots.map(l =>
+        `${l.qty} @ ${l.price.toFixed(2)} (${l.date})`
+      ).join('&#10;');  // newline in tooltip
+      costCellHtml = `<span title="${lotLines}" style="cursor:help">`
+        + `${r.purchase_price.toFixed(2)}`
+        + ` <span class="badge bg-secondary ms-1" style="font-size:.65em">${r.n_lots} lots</span>`
+        + `</span>`;
+    } else {
+      costCellHtml = r.purchase_price.toFixed(2);
+    }
+
+    // Buy date cell
+    const dateCellHtml = r.n_lots > 1
+      ? `<span title="${r.lots.map(l=>l.date).join(' → ')}" style="cursor:help">${r.purchase_date}</span>`
+      : r.purchase_date;
+
+    // Main table (no symbol, qty, ccy, buy date, alloc %, fx gain)
+    dtTable.row.add([
+      r.name,
+      cell(r.change_pct_today,      chgStr),
+      cell(r.ytd_change_pct,        ytdStr),
+      { _: r.purchase_price, display: costCellHtml, filter: r.purchase_price },
+      cell(r.live_price,            priceStr),
+      cell(r.week_52_high,          week52Str),
+      cell(r.current_value_eur,     valEur),
+      cell(r.cost_basis_eur,        costEur),
+      cell(r.total_gain_eur,        pnlStr),
+      cell(r.stock_gain_eur,        stockGainStr),
+      cell(r.gain_pct,              retStr),
+      cell(r.total_div_eur,         divEurStr),
+      cell(r.div_yield_pct,         divYieldStr),
+      cell(r.total_return_with_div_pct, retDivStr),
+    ]);
+
+    // Details table (symbol, name, qty, ccy, alloc %, fx gain, buy date)
+    dtDetailsTable.row.add([
+      { _: r.symbol,   display: `<strong>${r.symbol}</strong>`, filter: r.symbol },
+      r.name,
+      r.quantity,
+      r.currency,
+      cell(r.allocation_pct,        allocStr),
+      cell(r.fx_gain_eur,           fxGainStr),
+      { _: r.purchase_date, display: dateCellHtml, filter: r.purchase_date },
+    ]);
+  });
+  dtTable.draw();
+  dtDetailsTable.draw();
+
+  // Charts – filter rows with value
+  const chartRows = rows.filter(r => r.current_value_eur != null && r.current_value_eur > 0);
+  chartRows.sort((a, b) => b.current_value_eur - a.current_value_eur);
+  const labels   = chartRows.map(r => r.symbol);
+  const values   = chartRows.map(r => r.current_value_eur);
+  const pnlVals  = chartRows.map(r => r.total_gain_eur);
+
+  const retRows  = rows.filter(r => r.gain_pct != null).sort((a, b) => b.gain_pct - a.gain_pct);
+  buildAllocChart(labels, values);
+  buildPnlChart(labels, pnlVals);
+  buildReturnPctChart(retRows.map(r => r.symbol), retRows.map(r => r.gain_pct));
+}
+
+// ── Fetch & refresh ───────────────────────────────────────────────────
+async function fetchPortfolio() {
+  setLoading(true);
+  try {
+    const res = await fetch('/api/portfolio');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    renderPortfolio(data);
+  } catch (err) {
+    console.error('Fetch error:', err);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function triggerServerRefresh() {
+  setLoading(true);
+  try {
+    await fetch('/api/refresh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+    await fetchPortfolio();
+  } catch (err) {
+    console.error('Refresh error:', err);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(on) {
+  document.getElementById('spinner').style.display   = on ? 'inline-block' : 'none';
+  document.getElementById('btn-refresh').disabled    = on;
+}
+
+// ── Auto-refresh countdown ────────────────────────────────────────────
+function startCountdown(secs) {
+  clearInterval(countdownTimer);
+  if (secs <= 0) {
+    document.getElementById('progress-bar').style.width = '100%';
+    return;
+  }
+  totalSecs = countdownSecs = secs;
+  const bar = document.getElementById('progress-bar');
+  bar.style.transition = 'none';
+  bar.style.width = '100%';
+  countdownTimer = setInterval(() => {
+    countdownSecs -= 1;
+    if (countdownSecs <= 0) countdownSecs = totalSecs;
+    const pct = (countdownSecs / totalSecs) * 100;
+    bar.style.transition = 'width 1s linear';
+    bar.style.width = pct + '%';
+  }, 1000);
+}
+
+let _autoRefreshPaused = false;
+let _lastAutoRefreshSecs = 600;
+
+function setupAutoRefresh(secs) {
+  clearInterval(autoInterval);
+  if (secs > 0) _lastAutoRefreshSecs = secs;
+  startCountdown(_autoRefreshPaused ? 0 : secs);
+  if (secs > 0 && !_autoRefreshPaused) {
+    autoInterval = setInterval(triggerServerRefresh, secs * 1000);
+  }
+  _updatePauseBtn();
+}
+
+function _updatePauseBtn() {
+  const btn = document.getElementById('btn-pause');
+  if (_autoRefreshPaused) {
+    btn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Resume';
+    btn.classList.replace('btn-outline-secondary', 'btn-outline-warning');
+  } else {
+    btn.innerHTML = '<i class="bi bi-pause-fill me-1"></i>Pause';
+    btn.classList.replace('btn-outline-warning', 'btn-outline-secondary');
+  }
+}
+
+// ── Dividend Growth ──────────────────────────────────────────────────
+async function fetchDividendGrowth() {
+  try {
+    const res = await fetch('/api/dividend-growth');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.ready && Object.keys(data.by_symbol).length > 0) {
+      buildDividendGrowthChart(data.by_symbol);
+    } else if (!data.ready) {
+      setTimeout(fetchDividendGrowth, 5000);
+    }
+  } catch (err) {
+    console.error('Dividend growth fetch error:', err);
+  }
+}
+
+// ── Bootstrap tooltips ────────────────────────────────────────────────
+function initTooltips() {
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+    new bootstrap.Tooltip(el);
+  });
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+// ── Realized gains table ─────────────────────────────────────────────
+let dtRealizedTable = null;
+let realizedRows = [];
+
+function applyRealizedFilters() {
+  const year = document.getElementById('realized-year-filter').value;
+  const symbol = document.getElementById('realized-symbol-filter').value;
+
+  const filtered = realizedRows.filter(r => {
+    const rowYear = (r.sell_date || '').slice(0, 4);
+    return (year === 'ALL' || rowYear === year) && (symbol === 'ALL' || r.symbol === symbol);
+  });
+
+  const totalEur = filtered.reduce((acc, r) => acc + (r.realized_gain_eur || 0), 0);
+  const totalEl = document.getElementById('realized-total-eur');
+  totalEl.className = 'value ' + cls(totalEur);
+  totalEl.textContent = fmtEur(totalEur);
+
+  if (dtRealizedTable) { dtRealizedTable.destroy(); dtRealizedTable = null; }
+
+  const tbody = document.getElementById('realized-table-body');
+  tbody.innerHTML = '';
+  for (const r of filtered) {
+    const gainNativeStr = r.realized_gain_native != null
+      ? `<span class="${cls(r.realized_gain_native)}">${fmt(r.realized_gain_native, 2)} ${r.currency}</span>`
+      : '—';
+    const gainEurStr = r.realized_gain_eur != null
+      ? `<span class="${cls(r.realized_gain_eur)}">${fmtEur(r.realized_gain_eur)}</span>`
+      : '—';
+    const tr = document.createElement('tr');
+    tr.innerHTML = [
+      `<td>${r.sell_date || '—'}</td>`,
+      `<td><span class="badge" style="background:#21262d;color:#79c0ff;font-family:monospace">${r.symbol}</span></td>`,
+      `<td style="color:#8b949e">${r.name}</td>`,
+      `<td>${r.currency}</td>`,
+      `<td class="text-end">${fmt(r.sell_qty, 4)}</td>`,
+      `<td class="text-end">${fmt(r.cost_price, 4)}</td>`,
+      `<td class="text-end">${fmt(r.sell_price, 4)}</td>`,
+      `<td class="text-end">${gainNativeStr}</td>`,
+      `<td class="text-end">${gainEurStr}</td>`,
+    ].join('');
+    tbody.appendChild(tr);
+  }
+
+  dtRealizedTable = $('#realized-table').DataTable({
+    order: [[0, 'desc']],
+    pageLength: 25,
+    language: { search: 'Filter:' },
+    orderCellsTop: true,
+  });
+}
+
+function renderRealizedTable(data) {
+  document.getElementById('realized-table-loading').style.display = 'none';
+  document.getElementById('realized-table-wrapper').style.display = 'block';
+  realizedRows = Array.isArray(data.rows) ? data.rows : [];
+
+  const yearOptions = uniqueSorted(
+    realizedRows.map(r => (r.sell_date || '').slice(0, 4)).filter(y => y.length === 4),
+    true
+  );
+  const symbolOptions = uniqueSorted(realizedRows.map(r => r.symbol).filter(Boolean));
+
+  setSelectOptions(document.getElementById('realized-year-filter'), yearOptions, 'All years');
+  setSelectOptions(document.getElementById('realized-symbol-filter'), symbolOptions, 'All stocks');
+
+  applyRealizedFilters();
+}
+
+async function fetchRealizedGains() {
+  try {
+    const res = await fetch('/api/realized-gains');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.ready && data.rows.length > 0) {
+      renderRealizedTable(data);
+    } else if (data.ready && data.rows.length === 0) {
+      document.getElementById('realized-table-loading').style.display = 'none';
+    } else {
+      setTimeout(fetchRealizedGains, 5000);
+    }
+  } catch (err) {
+    console.error('Realized gains fetch error:', err);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initTable();
+  initTooltips();
+
+  // Initial fetch (server already ran a refresh on startup)
+  fetchPortfolio();
+
+  // Refresh button
+  document.getElementById('btn-refresh').addEventListener('click', () => {
+    triggerServerRefresh();
+    const secs = parseInt(document.getElementById('auto-refresh-select').value, 10);
+    startCountdown(_autoRefreshPaused ? 0 : secs);
+  });
+
+  // Pause / Resume button
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    _autoRefreshPaused = !_autoRefreshPaused;
+    const secs = parseInt(document.getElementById('auto-refresh-select').value, 10);
+    setupAutoRefresh(secs);
+  });
+
+  // Auto-refresh dropdown
+  document.getElementById('auto-refresh-select').addEventListener('change', e => {
+    const secs = parseInt(e.target.value, 10);
+    setupAutoRefresh(secs);
+  });
+
+  // EUR toggle: just re-fetch to re-render
+  document.getElementById('eur-toggle').addEventListener('change', fetchPortfolio);
+
+  // Start auto-refresh at default (600 s)
+  setupAutoRefresh(600);
+
+  // Kick off historical data fetch (independent of live price refresh)
+  fetchHistory();
+
+  // Performance panel (IRR + benchmark) — always fast, no history cache needed
+  fetchPerformance();
+
+  // Dividend history table
+  fetchDividends();
+
+  // Dividend growth chart
+  fetchDividendGrowth();
+
+  // Daily portfolio returns chart (from Firestore snapshots)
+  fetchDailyReturns();
+
+  // Dividend report filters
+  document.getElementById('div-year-filter').addEventListener('change', applyDividendFilters);
+  document.getElementById('div-symbol-filter').addEventListener('change', applyDividendFilters);
+
+  // Realized gains table
+  fetchRealizedGains();
+  document.getElementById('realized-year-filter').addEventListener('change', applyRealizedFilters);
+  document.getElementById('realized-symbol-filter').addEventListener('change', applyRealizedFilters);
+});
+</script>
+</body>
+</html>

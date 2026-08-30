@@ -1,0 +1,74 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# Environment variables
+.env
+.env.local
+
+# Cache files (contain sensitive portfolio data)
+market_cache.json
+dividend.csv
+dividend_totals.csv
+
+# Note: dividends_manual.json is NOT ignored - it's your primary dividend database
+# You may want to add it to .gitignore if you prefer to store it only in Firestore
+
+# Portfolio data (sensitive - contains personal financial information)
+portfolio.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Excel files (generated reports)
+*.xlsx
+
+# CSV transaction files
+*.csv
+
+# Claude Code directory
+.claude/
+
+# Personal financial data exports
+retrieval-of-portfolio/
+
+# Windows crash dumps
+*.stackdump
+
+# Corporate SSL certificates
+*.crt
