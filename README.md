@@ -15,6 +15,7 @@ Personal investment portfolio dashboard with accurate Belgian dividend tax calcu
 - **Dividend Analytics**: Year-over-year growth, country breakdowns, effective tax rates
 - **Historical Analysis**: Year-end prices and YTD monthly performance
 - **Portfolio Analytics**: IRR, MWR, gains with FX breakdown, dividend yields
+- **Daily Return & Gain Charts**: Default to the last year, with 1M/3M/6M/1Y/YTD/All buttons and From/To date pickers. Wheel or pinch to zoom (both charts stay in sync), and a dashed crosshair follows your cursor or finger down to the x axis
 - **Authentication**: Form-based login with session management
 - **Cloud-ready**: Google Cloud Run deployment with Sheets integration
 - **Auto-caching**: Fast startup with background refresh
