@@ -70,6 +70,8 @@ class Config:
 
     # Google Sheets settings
     GOOGLE_SHEETS_DIVIDEND_ID = os.getenv("GOOGLE_SHEETS_DIVIDEND_ID", "")
+    GOOGLE_SHEETS_COUPON_ID = os.getenv("GOOGLE_SHEETS_COUPON_ID", GOOGLE_SHEETS_DIVIDEND_ID)
+    COUPON_CACHE_FILE = Path(os.getenv("COUPON_CACHE_FILE", str(DATA_DIR / "coupon_transactions.csv")))
 
     @classmethod
     def is_production(cls) -> bool:

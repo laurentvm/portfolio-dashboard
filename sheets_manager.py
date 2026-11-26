@@ -63,6 +63,43 @@ def load_dividend_transactions_from_sheets(spreadsheet_id: str) -> Optional[list
         return None
 
 
+def load_coupon_transactions_from_sheets(
+    spreadsheet_id: str, worksheet_name: str = "coupon_transactions"
+) -> Optional[list]:
+    """Load all coupon transactions from a Google Sheet worksheet.
+
+    Expects headers: ISIN, Issuer, date, country, currency, quantity,
+    gross_per_share, total_gross, foreign_tax, belgian_tax, broker_fee,
+    total_net, net_per_share, foreign_tax_rate, belgian_tax_rate, effective_rate
+
+    :param spreadsheet_id: The Google Sheets spreadsheet ID.
+    :param worksheet_name: Tab name containing coupon transaction data.
+    :returns: List of transaction dicts, or None on failure.
+    """
+    client = _get_sheets_client()
+    if not client:
+        return None
+
+    try:
+        logger.info(
+            "Loading coupon transactions from Google Sheet %s (tab '%s')...",
+            spreadsheet_id,
+            worksheet_name,
+        )
+        spreadsheet = client.open_by_key(spreadsheet_id)
+        worksheet = spreadsheet.worksheet(worksheet_name)
+        records = worksheet.get_all_records()
+        logger.info("Loaded %d coupon transactions from Google Sheet", len(records))
+        return records
+    except Exception as exc:
+        logger.error(
+            "Failed to load coupon transactions from Google Sheet: %s: %s",
+            type(exc).__name__,
+            exc,
+        )
+        return None
+
+
 def load_portfolio_from_sheets(spreadsheet_id: str, worksheet_name: str = "stock_transactions") -> Optional[list]:
     """Load portfolio holdings from a named worksheet in the Google Sheet.
 

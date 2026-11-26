@@ -1048,7 +1048,29 @@ def api_dividend_growth():
             "yoy_growth_pct": yoy_growth,
         }
 
-    response_data = {"by_symbol": by_symbol, "ready": True}
+    # ── Coupon aggregation ──────────────────────────────────────────────
+    from sheets_manager import load_coupon_transactions_from_sheets
+
+    coupon_list = []
+    if Config.GOOGLE_SHEETS_COUPON_ID:
+        coupon_list = load_coupon_transactions_from_sheets(Config.GOOGLE_SHEETS_COUPON_ID) or []
+        if not coupon_list:
+            logger.warning("Google Sheets load failed for coupons, trying local CSV fallback")
+
+    if not coupon_list and Config.COUPON_CACHE_FILE.exists():
+        with Config.COUPON_CACHE_FILE.open(encoding="utf-8") as f:
+            coupon_list = list(csv.DictReader(f))
+
+    coupon_totals_by_year: dict[int, float] = defaultdict(float)
+    for row in coupon_list:
+        year = int(str(row["date"])[:4])
+        ccy = str(row["currency"])
+        net_eur = float(row["total_net"]) * fx_rate_for(ccy)
+        coupon_totals_by_year[year] += net_eur
+
+    coupon_totals = {yr: round(total, 2) for yr, total in coupon_totals_by_year.items()}
+
+    response_data = {"by_symbol": by_symbol, "coupon_totals": coupon_totals, "ready": True}
     validated = DividendGrowthResponseSchema(**response_data)
     return jsonify(validated.model_dump())
 

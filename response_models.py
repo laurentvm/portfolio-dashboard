@@ -59,6 +59,7 @@ class DividendGrowthSymbolSchema(BaseModel):
 class DividendGrowthResponseSchema(BaseModel):
     """Schema for /api/dividend-growth response."""
     by_symbol: Dict[str, DividendGrowthSymbolSchema]
+    coupon_totals: Dict[int, float] = {}
     ready: bool
 
 

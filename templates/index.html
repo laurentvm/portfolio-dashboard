@@ -825,7 +825,7 @@ function buildReturnPctChart(labels, values) {
   });
 }
 
-function buildDividendGrowthChart(bySymbol) {
+function buildDividendGrowthChart(bySymbol, couponTotals) {
   const ctx = document.getElementById('chart-dividend-growth').getContext('2d');
   if (chartDivGrowth) chartDivGrowth.destroy();
 
@@ -876,69 +876,89 @@ function buildDividendGrowthChart(bySymbol) {
   document.getElementById('div-growth-chart-wrap').style.display = 'block';
 
   // Build monthly average and YoY charts
-  buildMonthlyAverageChart(bySymbol);
-  buildYoYGrowthChart(bySymbol);
+  buildMonthlyAverageChart(bySymbol, couponTotals);
+  buildYoYGrowthChart(bySymbol, couponTotals);
 }
 
-function buildMonthlyAverageChart(bySymbol) {
+function buildMonthlyAverageChart(bySymbol, couponTotals) {
   const ctx = document.getElementById('chart-dividend-monthly').getContext('2d');
   if (chartDivMonthly) chartDivMonthly.destroy();
 
   // Aggregate total annual dividends across all stocks per year
+  const dividendTotals = {};
+  for (const [sym, data] of Object.entries(bySymbol)) {
+    data.years.forEach((year, i) => {
+      dividendTotals[year] = (dividendTotals[year] || 0) + data.net_eur[i];
+    });
+  }
+
+  // Union of all years from both sources
+  const allYears = [...new Set([
+    ...Object.keys(dividendTotals),
+    ...Object.keys(couponTotals).map(String),
+  ])].sort();
+
+  const divMonthly = allYears.map(y => +(( dividendTotals[y] || 0) / 12).toFixed(2));
+  const couponMonthly = allYears.map(y => +((couponTotals[parseInt(y)] || 0) / 12).toFixed(2));
+  const hasCoupons = couponMonthly.some(v => v > 0);
+
+  chartDivMonthly = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: allYears,
+      datasets: [
+        {
+          label: 'Stock Dividends',
+          data: divMonthly,
+          backgroundColor: '#388bfd99',
+          borderColor: '#388bfd',
+          borderWidth: 1,
+        },
+        ...(hasCoupons ? [{
+          label: 'Bond Coupons',
+          data: couponMonthly,
+          backgroundColor: '#e3b34199',
+          borderColor: '#e3b341',
+          borderWidth: 1,
+        }] : []),
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: hasCoupons, labels: { color: '#c9d1d9' } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${fmtEur(parseFloat(ctx.raw))}`,
+          },
+        },
+      },
+      scales: {
+        y: {
+          stacked: true,
+          ticks: { color: '#8b949e', callback: v => '€' + v.toLocaleString() },
+          grid: { color: '#21262d' },
+        },
+        x: { stacked: true, ticks: { color: '#8b949e' }, grid: { color: '#21262d' } },
+      },
+    },
+  });
+}
+
+function buildYoYGrowthChart(bySymbol, couponTotals) {
+  const ctx = document.getElementById('chart-dividend-yoy').getContext('2d');
+  if (chartDivYoY) chartDivYoY.destroy();
+
+  // Aggregate combined annual income (dividends + coupons) per year
   const yearTotals = {};
   for (const [sym, data] of Object.entries(bySymbol)) {
     data.years.forEach((year, i) => {
       yearTotals[year] = (yearTotals[year] || 0) + data.net_eur[i];
     });
   }
-
-  const years = Object.keys(yearTotals).sort();
-  const monthlyAverages = years.map(year => (yearTotals[year] / 12).toFixed(2));
-
-  chartDivMonthly = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: years,
-      datasets: [{
-        label: 'Avg Monthly Dividend (EUR)',
-        data: monthlyAverages,
-        backgroundColor: '#388bfd99',
-        borderColor: '#388bfd',
-        borderWidth: 1,
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: ctx => ` ${fmtEur(parseFloat(ctx.raw))}`,
-          },
-        },
-      },
-      scales: {
-        y: {
-          ticks: { color: '#8b949e', callback: v => '€' + v.toLocaleString() },
-          grid: { color: '#21262d' },
-        },
-        x: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' } },
-      },
-    },
-  });
-}
-
-function buildYoYGrowthChart(bySymbol) {
-  const ctx = document.getElementById('chart-dividend-yoy').getContext('2d');
-  if (chartDivYoY) chartDivYoY.destroy();
-
-  // Aggregate total annual dividends across all stocks per year
-  const yearTotals = {};
-  for (const [sym, data] of Object.entries(bySymbol)) {
-    data.years.forEach((year, i) => {
-      yearTotals[year] = (yearTotals[year] || 0) + data.net_eur[i];
-    });
+  for (const [yr, amount] of Object.entries(couponTotals)) {
+    yearTotals[yr] = (yearTotals[yr] || 0) + amount;
   }
 
   const years = Object.keys(yearTotals).sort();
@@ -1866,7 +1886,7 @@ async function fetchDividendGrowth() {
     if (!res.ok) return;
     const data = await res.json();
     if (data.ready && Object.keys(data.by_symbol).length > 0) {
-      buildDividendGrowthChart(data.by_symbol);
+      buildDividendGrowthChart(data.by_symbol, data.coupon_totals || {});
     } else if (!data.ready) {
       setTimeout(fetchDividendGrowth, 5000);
     }
