@@ -94,6 +94,7 @@
 
     /* ---- Responsive charts ---- */
     .chart-container { position: relative; }
+    .chart-container canvas { touch-action: pan-y; }
 
     /* ---- Performance panel ---- */
     .section-divider { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em;
@@ -1146,6 +1147,28 @@ function buildAnnualChart(yearlyValue, annualReturns, cumulativeReturns, cagrDat
   document.getElementById('history-chart-wrap').style.display = 'block';
 }
 
+// ── Daily charts: shared helpers ────────────────────────────────────
+// Vertical dashed line from the hovered/touched point down to the x axis.
+const crosshairPlugin = {
+  id: 'crosshair',
+  afterDatasetsDraw(chart) {
+    const active = chart.tooltip && chart.tooltip.getActiveElements();
+    if (!active || !active.length) return;
+    const x = active[0].element.x;
+    const { top, bottom } = chart.chartArea;
+    const c = chart.ctx;
+    c.save();
+    c.beginPath();
+    c.setLineDash([4, 4]);
+    c.lineWidth = 1;
+    c.strokeStyle = '#8b949e';
+    c.moveTo(x, top);
+    c.lineTo(x, bottom);
+    c.stroke();
+    c.restore();
+  },
+};
+
 // ── Daily Returns chart ─────────────────────────────────────────────
 function buildDailyReturnsChart(snapshots) {
   const labels = snapshots.map(s => s.date);
@@ -1158,6 +1181,7 @@ function buildDailyReturnsChart(snapshots) {
 
   chartDailyRet = new Chart(ctx, {
     type: 'line',
+    plugins: [crosshairPlugin],
     data: {
       labels,
       datasets: [{
@@ -1167,7 +1191,7 @@ function buildDailyReturnsChart(snapshots) {
         backgroundColor: 'rgba(56,139,253,0.1)',
         pointBackgroundColor: pointColors,
         pointBorderColor: pointColors,
-        pointRadius: 3,
+        pointRadius: 0,
         pointHoverRadius: 5,
         tension: 0.3,
         fill: true,
@@ -1229,6 +1253,7 @@ function buildDailyGainChart(snapshots) {
 
   chartDailyGain = new Chart(ctx, {
     type: 'line',
+    plugins: [crosshairPlugin],
     data: {
       labels,
       datasets: [{
@@ -1238,7 +1263,7 @@ function buildDailyGainChart(snapshots) {
         backgroundColor: 'rgba(218,142,231,0.1)',
         pointBackgroundColor: pointColors,
         pointBorderColor: pointColors,
-        pointRadius: 3,
+        pointRadius: 0,
         pointHoverRadius: 5,
         tension: 0.3,
         fill: true,
