@@ -95,6 +95,11 @@
     /* ---- Responsive charts ---- */
     .chart-container { position: relative; }
     .chart-container canvas { touch-action: pan-y; }
+    .daily-range-bar { display: none; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+    .daily-range-bar.ready { display: flex; }
+    .daily-range-bar .btn { padding: .2rem .55rem; font-size: .75rem; }
+    .daily-range-bar .btn.active { background: #388bfd; border-color: #388bfd; color: #fff; }
+    .daily-range-bar input[type=date] { width: auto; flex: 1 1 8.5rem; max-width: 10rem; background: #0d1117; color: #c9d1d9; border-color: #30363d; color-scheme: dark; font-size: .8rem; }
 
     /* ---- Performance panel ---- */
     .section-divider { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em;
@@ -429,6 +434,7 @@
     <div class="col-12">
       <div class="chart-card">
         <h6><i class="bi bi-graph-up me-1"></i>Daily Portfolio Return %</h6>
+        <div class="daily-range-bar"></div>
         <div id="daily-returns-loading" class="text-center py-4" style="color:#8b949e; font-size:.85rem;">
           <span class="spinner-border spinner-border-sm me-2"></span>Loading daily returns&hellip;
         </div>
@@ -447,6 +453,7 @@
     <div class="col-12">
       <div class="chart-card">
         <h6><i class="bi bi-currency-euro me-1"></i>Daily Portfolio Gain (EUR)</h6>
+        <div class="daily-range-bar"></div>
         <div id="daily-gain-loading" class="text-center py-4" style="color:#8b949e; font-size:.85rem;">
           <span class="spinner-border spinner-border-sm me-2"></span>Loading daily gain&hellip;
         </div>
@@ -1169,6 +1176,110 @@ const crosshairPlugin = {
   },
 };
 
+const DAILY_RANGE_KEYS = ['1M', '3M', '6M', '1Y', 'YTD', 'All'];
+let dailyLabels = [];
+
+function dailyCharts() {
+  return [chartDailyRet, chartDailyGain].filter(Boolean);
+}
+
+/** Start date (YYYY-MM-DD) of a named range, never earlier than firstDate. */
+function rangeStartFor(key, lastDate, firstDate) {
+  let start;
+  if (key === 'All') {
+    start = firstDate;
+  } else if (key === 'YTD') {
+    start = `${lastDate.slice(0, 4)}-01-01`;
+  } else {
+    const months = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12 }[key];
+    const d = new Date(`${lastDate}T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - months);
+    start = d.toISOString().slice(0, 10);
+  }
+  return start < firstDate ? firstDate : start;
+}
+
+/**
+ * Show [from, to] on every daily chart except `source` (the chart the user
+ * just zoomed, which already shows it) and refresh the controls.
+ * Invalid input (empty, from > to, no data in range) is ignored.
+ */
+function applyDailyRange(from, to, source, activeKey) {
+  if (!from || !to || from > to) return;
+  const lo = dailyLabels.findIndex(l => l >= from);
+  let hi = -1;
+  dailyLabels.forEach((l, i) => { if (l <= to) hi = i; });
+  if (lo < 0 || hi < 0 || lo > hi) return;
+
+  dailyCharts().forEach(ch => {
+    if (ch === source) return;
+    ch.options.scales.x.min = lo;
+    ch.options.scales.x.max = hi;
+    ch.update('none');
+  });
+  document.querySelectorAll('.daily-range-bar').forEach(bar => {
+    bar.querySelector('.daily-from').value = dailyLabels[lo];
+    bar.querySelector('.daily-to').value = dailyLabels[hi];
+    bar.querySelectorAll('[data-range]').forEach(b => {
+      b.classList.toggle('active', b.dataset.range === activeKey);
+    });
+  });
+}
+
+function applyDailyRangeKey(key) {
+  const first = dailyLabels[0];
+  const last = dailyLabels[dailyLabels.length - 1];
+  applyDailyRange(rangeStartFor(key, last, first), last, null, key);
+}
+
+/** Zoom/pan callback: mirror the zoomed chart's window onto the others. */
+function syncDailyFromChart({ chart }) {
+  const lo = Math.max(0, Math.round(chart.scales.x.min));
+  const hi = Math.min(dailyLabels.length - 1, Math.round(chart.scales.x.max));
+  applyDailyRange(dailyLabels[lo], dailyLabels[hi], chart, null);
+}
+
+function dailyZoomOptions() {
+  return {
+    pan: { enabled: true, mode: 'x', threshold: 10, onPanComplete: syncDailyFromChart },
+    zoom: {
+      wheel: { enabled: true },
+      pinch: { enabled: true },
+      mode: 'x',
+      onZoomComplete: syncDailyFromChart,
+    },
+    limits: { x: { min: 'original', max: 'original', minRange: 5 } },
+  };
+}
+
+/** (Re)build the range bars and show the default 1Y window. */
+function initDailyRangeControls(snapshots) {
+  dailyLabels = snapshots.map(s => s.date);
+  document.querySelectorAll('.daily-range-bar').forEach(bar => {
+    bar.innerHTML =
+      DAILY_RANGE_KEYS.map(k =>
+        `<button type="button" class="btn btn-outline-secondary" data-range="${k}">${k}</button>`
+      ).join('') +
+      '<input type="date" class="form-control form-control-sm daily-from" aria-label="From date">' +
+      '<input type="date" class="form-control form-control-sm daily-to" aria-label="To date">';
+    bar.onclick = e => {
+      const btn = e.target.closest('[data-range]');
+      if (btn) applyDailyRangeKey(btn.dataset.range);
+    };
+    bar.onchange = e => {
+      if (!e.target.matches('input[type=date]')) return;
+      applyDailyRange(
+        bar.querySelector('.daily-from').value,
+        bar.querySelector('.daily-to').value,
+        null,
+        null,
+      );
+    };
+    bar.classList.add('ready');
+  });
+  applyDailyRangeKey('1Y');
+}
+
 // ── Daily Returns chart ─────────────────────────────────────────────
 function buildDailyReturnsChart(snapshots) {
   const labels = snapshots.map(s => s.date);
@@ -1214,14 +1325,11 @@ function buildDailyReturnsChart(snapshots) {
             },
           },
         },
-        zoom: {
-          pan: { enabled: true, mode: 'x' },
-          zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
-        },
+        zoom: dailyZoomOptions(),
       },
       scales: {
         x: {
-          ticks: { color: '#8b949e', maxRotation: 45 },
+          ticks: { color: '#8b949e', maxRotation: 45, maxTicksLimit: 8 },
           grid: { color: '#21262d' },
         },
         y: {
@@ -1286,14 +1394,11 @@ function buildDailyGainChart(snapshots) {
             },
           },
         },
-        zoom: {
-          pan: { enabled: true, mode: 'x' },
-          zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
-        },
+        zoom: dailyZoomOptions(),
       },
       scales: {
         x: {
-          ticks: { color: '#8b949e', maxRotation: 45 },
+          ticks: { color: '#8b949e', maxRotation: 45, maxTicksLimit: 8 },
           grid: { color: '#21262d' },
         },
         y: {
@@ -1318,6 +1423,7 @@ async function fetchDailyReturns() {
     if (data.snapshots && data.snapshots.length > 0) {
       buildDailyReturnsChart(data.snapshots);
       buildDailyGainChart(data.snapshots);
+      initDailyRangeControls(data.snapshots);
     } else {
       document.getElementById('daily-returns-empty').style.display = 'block';
       document.getElementById('daily-gain-empty').style.display = 'block';
