@@ -476,14 +476,14 @@
           <th>Name</th>
           <th>Day Chg %</th>
           <th>YTD Chg %</th>
+          <th>Return %</th>
+          <th>Stock Gain</th>
           <th>Avg Cost</th>
           <th>Live Price</th>
           <th>52w Range</th>
           <th>Value (EUR)</th>
           <th>Cost (EUR)</th>
           <th>P&amp;L (EUR)</th>
-          <th>Stock Gain</th>
-          <th>Return %</th>
           <th>Div (EUR)</th>
           <th>Div Yield %</th>
           <th>Total Ret+Div %</th>
@@ -717,7 +717,7 @@ function initTable() {
     paging: true,
     pageLength: 30,
     lengthMenu: [10, 25, 30, 50, 100],
-    order: [[6, 'desc']],   // sort by Value EUR desc
+    order: [[8, 'desc']],   // sort by Value EUR desc
     scrollX: true,
     language: { search: '<i class="bi bi-search"></i>', searchPlaceholder: 'Filter…' },
     columnDefs: [
@@ -733,7 +733,7 @@ function initTable() {
         }
       },
       // Force numeric type for percentage and currency columns
-      { targets: [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13], type: 'num' }
+      { targets: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13], type: 'num' }
     ],
   });
 
@@ -1914,14 +1914,14 @@ function renderPortfolio(data) {
       r.name,
       cell(r.change_pct_today,      chgStr),
       cell(r.ytd_change_pct,        ytdStr),
+      cell(r.gain_pct,              retStr),
+      cell(r.stock_gain_eur,        stockGainStr),
       { _: r.purchase_price, display: costCellHtml, filter: r.purchase_price },
       cell(r.live_price,            priceStr),
       cell(r.week_52_high,          week52Str),
       cell(r.current_value_eur,     valEur),
       cell(r.cost_basis_eur,        costEur),
       cell(r.total_gain_eur,        pnlStr),
-      cell(r.stock_gain_eur,        stockGainStr),
-      cell(r.gain_pct,              retStr),
       cell(r.total_div_eur,         divEurStr),
       cell(r.div_yield_pct,         divYieldStr),
       cell(r.total_return_with_div_pct, retDivStr),
