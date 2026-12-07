@@ -531,7 +531,7 @@
   <div class="row g-3 mb-4">
     <div class="col-12 col-lg-6">
       <div class="chart-card">
-        <h6><i class="bi bi-calendar-month me-1"></i>Average Monthly Dividend &mdash; <span style="color:#8b949e">Per month, by year (EUR)</span></h6>
+        <h6><i class="bi bi-calendar-month me-1"></i>Average Monthly Dividend &mdash; <span style="color:#8b949e">Per month, by year (EUR)</span><span id="div-monthly-symbol" style="color:#79c0ff"></span></h6>
         <div class="chart-container" style="height:320px;">
           <canvas id="chart-dividend-monthly"></canvas>
         </div>
@@ -539,7 +539,7 @@
     </div>
     <div class="col-12 col-lg-6">
       <div class="chart-card">
-        <h6><i class="bi bi-arrow-up-circle me-1"></i>YoY Dividend Growth &mdash; <span style="color:#8b949e">Year-over-year % increase</span></h6>
+        <h6><i class="bi bi-arrow-up-circle me-1"></i>YoY Dividend Growth &mdash; <span style="color:#8b949e">Year-over-year % increase</span><span id="div-yoy-symbol" style="color:#79c0ff"></span></h6>
         <div class="chart-container" style="height:320px;">
           <canvas id="chart-dividend-yoy"></canvas>
         </div>
@@ -687,6 +687,8 @@ let chartRetPct   = null;
 let chartDivGrowth= null;
 let chartDivMonthly= null;
 let chartDivYoY   = null;
+let divGrowthBySymbol = {};
+let divGrowthCoupons  = {};
 let chartDailyRet = null;
 let chartDailyGain = null;
 let autoInterval  = null;
@@ -884,8 +886,26 @@ function buildDividendGrowthChart(bySymbol, couponTotals) {
   document.getElementById('div-growth-chart-wrap').style.display = 'block';
 
   // Build monthly average and YoY charts
-  buildMonthlyAverageChart(bySymbol, couponTotals);
-  buildYoYGrowthChart(bySymbol, couponTotals);
+  divGrowthBySymbol = bySymbol;
+  divGrowthCoupons = couponTotals;
+  refreshDividendIncomeCharts();
+}
+
+// Rebuild monthly average + YoY charts for the symbol picked in the Dividend History filter.
+// "All stocks" shows every stock plus bond coupons; a single symbol shows only that stock.
+function refreshDividendIncomeCharts() {
+  const filterEl = document.getElementById('div-symbol-filter');
+  const symbol = filterEl ? filterEl.value : 'ALL';
+  const isAll = !symbol || symbol === 'ALL';
+  const bySymbol = isAll
+    ? divGrowthBySymbol
+    : (divGrowthBySymbol[symbol] ? { [symbol]: divGrowthBySymbol[symbol] } : {});
+  const coupons = isAll ? divGrowthCoupons : {};
+  buildMonthlyAverageChart(bySymbol, coupons);
+  buildYoYGrowthChart(bySymbol, coupons);
+  const suffix = isAll ? '' : ` — ${symbol}`;
+  document.getElementById('div-monthly-symbol').textContent = suffix;
+  document.getElementById('div-yoy-symbol').textContent = suffix;
 }
 
 function buildMonthlyAverageChart(bySymbol, couponTotals) {
@@ -2170,7 +2190,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Dividend report filters
   document.getElementById('div-year-filter').addEventListener('change', applyDividendFilters);
-  document.getElementById('div-symbol-filter').addEventListener('change', applyDividendFilters);
+  document.getElementById('div-symbol-filter').addEventListener('change', () => {
+    applyDividendFilters();
+    refreshDividendIncomeCharts();
+  });
 
   // Realized gains table
   fetchRealizedGains();
